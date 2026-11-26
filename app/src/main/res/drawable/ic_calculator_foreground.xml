@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Top Left Button: Light Silver Circle with Plus (+) Symbol -->
+    <path
+        android:fillColor="#E5E5EA"
+        android:pathData="M36,20 A16,16 0 1,1 35.9,20 Z" />
+    <!-- Plus (+) Symbol -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M34,31 h4 v5 h5 v4 h-5 v5 h-4 v-5 h-5 v-4 h5 Z" />
+
+    <!-- Top Right Button: Light Silver Circle with Minus (−) Symbol -->
+    <path
+        android:fillColor="#E5E5EA"
+        android:pathData="M72,20 A16,16 0 1,1 71.9,20 Z" />
+    <!-- Minus (−) Symbol -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M63,34 h18 v4 h-18 Z" />
+
+    <!-- Bottom Left Button: Light Silver Circle with Multiply (×) Symbol -->
+    <path
+        android:fillColor="#E5E5EA"
+        android:pathData="M36,56 A16,16 0 1,1 35.9,56 Z" />
+    <!-- Multiply (×) Symbol -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M30,67 L32.5,64.5 L36,68 L39.5,64.5 L42,67 L38.5,70.5 L42,74 L39.5,76.5 L36,73 L32.5,76.5 L30,74 L33.5,70.5 Z" />
+
+    <!-- Bottom Right Button: Vibrant Orange Circle with Equals (=) Symbol -->
+    <path
+        android:fillColor="#FF9500"
+        android:pathData="M72,56 A16,16 0 1,1 71.9,56 Z" />
+    <!-- Equals (=) Symbol -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M63,68 h18 v3 h-18 Z M63,73.5 h18 v3 h-18 Z" />
+
+</vector>
