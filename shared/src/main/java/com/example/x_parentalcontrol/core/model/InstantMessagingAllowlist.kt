@@ -196,7 +196,10 @@ object InstantMessagingAllowlist {
 
     fun isAllowedInstantMessagingPackage(packageName: String?): Boolean {
         val pkg = packageName?.trim()?.lowercase(Locale.US).orEmpty()
-        return pkg.isNotEmpty() && pkg in ALLOWED_IM_PACKAGES
+        if (pkg.isEmpty()) return false
+        return ALLOWED_IM_PACKAGES.any { allowed ->
+            pkg == allowed || pkg.startsWith("$allowed.") || allowed.startsWith("$pkg.")
+        }
     }
 
     fun isSmsNotification(item: NotificationLogItem): Boolean {
