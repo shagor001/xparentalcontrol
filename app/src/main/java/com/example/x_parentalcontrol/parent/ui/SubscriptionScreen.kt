@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Star
@@ -314,59 +315,6 @@ fun SubscriptionScreen(
                 }
             }
 
-            // 2. Direct WhatsApp Order & Upgrade Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF075E54).copy(alpha = 0.25f)),
-                border = BorderStroke(1.dp, Color(0xFF25D366).copy(alpha = 0.5f))
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "💬 Order & Upgrade via WhatsApp",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF25D366)
-                    )
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Text(
-                        text = "Contact System Owner sales directly on WhatsApp to purchase or upgrade your plan instantly.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    val context = androidx.compose.ui.platform.LocalContext.current
-                    val familyId = family?.familyId ?: "DEMO_FAMILY"
-                    val parentEmail = family?.ownerParentEmail ?: ""
-
-                    Button(
-                        onClick = {
-                            com.example.x_parentalcontrol.core.subscription.WhatsAppOrderHelper.openWhatsAppOrder(
-                                context = context,
-                                familyId = familyId,
-                                parentEmail = parentEmail,
-                                planName = "PRO PLAN"
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366))
-                    ) {
-                        Text("Chat & Order on WhatsApp 💬", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    }
-                }
-            }
-
             // 2. Live Quota & Usage Meters Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -441,6 +389,7 @@ fun SubscriptionScreen(
 
                 PlanComparisonCard(
                     plan = plan,
+                    family = family,
                     isCurrentPlan = isCurrentEffective,
                     isExpiredPlan = isExpiredBase,
                     onSelectAction = { selectedUpgradePlan = plan }
@@ -490,6 +439,7 @@ private fun QuotaMeterRow(
 @Composable
 private fun PlanComparisonCard(
     plan: SubscriptionPlanConfig,
+    family: Family?,
     isCurrentPlan: Boolean,
     isExpiredPlan: Boolean,
     onSelectAction: () -> Unit
@@ -594,35 +544,75 @@ private fun PlanComparisonCard(
 
             Spacer(modifier = Modifier.height(2.dp))
 
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val familyId = family?.familyId ?: "DEMO_FAMILY"
+            val parentEmail = family?.ownerParentEmail ?: ""
+
             if (isCurrentPlan) {
                 OutlinedButton(
-                    onClick = onSelectAction,
+                    onClick = {
+                        if (plan.planId == SubscriptionConfig.PLAN_FREE) {
+                            onSelectAction()
+                        } else {
+                            com.example.x_parentalcontrol.core.subscription.WhatsAppOrderHelper.openWhatsAppOrder(
+                                context = context,
+                                familyId = familyId,
+                                parentEmail = parentEmail,
+                                planName = "${plan.planName.uppercase()} PLAN (EXTENSION)"
+                            )
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, accent.copy(alpha = 0.5f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = accent)
                 ) {
-                    Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(
+                        imageVector = if (plan.planId == SubscriptionConfig.PLAN_FREE) Icons.Default.Info else Icons.Default.Chat,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Active Plan Details / Extend", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(
+                        text = if (plan.planId == SubscriptionConfig.PLAN_FREE) "Active Free Plan" else "Extend Plan via WhatsApp 💬",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
                 }
             } else {
                 Button(
-                    onClick = onSelectAction,
+                    onClick = {
+                        if (plan.planId == SubscriptionConfig.PLAN_FREE) {
+                            onSelectAction()
+                        } else {
+                            com.example.x_parentalcontrol.core.subscription.WhatsAppOrderHelper.openWhatsAppOrder(
+                                context = context,
+                                familyId = familyId,
+                                parentEmail = parentEmail,
+                                planName = "${plan.planName.uppercase()} PLAN (৳${plan.monthlyPriceBdt}/mo)"
+                            )
+                        }
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(44.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = accent,
-                        contentColor = if (plan.planId == SubscriptionConfig.PLAN_VIP) Color(0xFF11192C) else Color.White
+                        containerColor = if (plan.planId == SubscriptionConfig.PLAN_FREE) accent else Color(0xFF25D366),
+                        contentColor = Color.White
                     )
                 ) {
+                    Icon(
+                        imageVector = if (plan.planId == SubscriptionConfig.PLAN_FREE) Icons.Default.CheckCircle else Icons.Default.Chat,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = when {
-                            isExpiredPlan -> "Renew ${plan.planName} Plan"
+                            isExpiredPlan -> "Renew ${plan.planName} via WhatsApp 💬"
                             plan.monthlyPriceBdt == 0 -> "Switch to Free"
-                            else -> "Upgrade to ${plan.planName} (৳${plan.monthlyPriceBdt}/mo)"
+                            else -> "Upgrade to ${plan.planName} (৳${plan.monthlyPriceBdt}/mo) 💬"
                         },
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
