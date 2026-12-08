@@ -77,9 +77,10 @@ class RemoteAudioRecorder(private val context: Context) {
     }
 
     private fun encodeAudioFileToBase64(file: File?): String? {
-        if (file == null || !file.exists()) return null
+        if (file == null || !file.exists() || file.length() == 0L) return null
         return try {
             val bytes = FileInputStream(file).use { it.readBytes() }
+            if (bytes.isEmpty()) return null
             "data:audio/m4a;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
         } catch (e: Exception) {
             Log.e(TAG, "Error encoding audio file: ${e.message}")

@@ -3,13 +3,13 @@ package com.example.x_parentalcontrol.service
 import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import com.example.x_parentalcontrol.core.datastore.PreferencesManager
+import com.example.x_parentalcontrol.core.firebase.FirebaseAuthRepository
 import com.example.x_parentalcontrol.core.firebase.FirestoreRepository
 import com.example.x_parentalcontrol.core.model.NotificationLogItem
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +20,7 @@ import java.util.UUID
 
 class FamilyGuardNotificationService : NotificationListenerService() {
 
+    private val authRepo = FirebaseAuthRepository()
     private val firestoreRepo = FirestoreRepository()
     private val scope = CoroutineScope(Dispatchers.IO)
     private var lastCapturedKey: String = ""
@@ -164,11 +165,12 @@ class FamilyGuardNotificationService : NotificationListenerService() {
         scope.launch {
             try {
                 val prefsManager = PreferencesManager(applicationContext)
-                val familyId = prefsManager.familyIdFlow.first().ifBlank { "DEMO_FAMILY" }
-                val deviceId = prefsManager.deviceIdFlow.first().ifBlank {
-                    Build.MODEL.replace(" ", "_")
-                }
+                val role = prefsManager.roleFlow.first()
+                val familyId = prefsManager.familyIdFlow.first()
+                val deviceId = prefsManager.deviceIdFlow.first()
+                if (role != "CHILD" || familyId.isBlank() || deviceId.isBlank()) return@launch
 
+                authRepo.ensureChildAnonymousAuth()
                 val logItem = NotificationLogItem(
                     notificationId = UUID.randomUUID().toString(),
                     deviceId = deviceId,

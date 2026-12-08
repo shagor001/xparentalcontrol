@@ -2,12 +2,15 @@ package com.example.x_parentalcontrol.parent.ui
 
 import android.graphics.BitmapFactory
 import android.util.Base64
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -16,20 +19,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material3.Badge
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,14 +50,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.x_parentalcontrol.core.model.PhotoLogItem
+import com.example.x_parentalcontrol.core.utils.MediaDownloadHelper
+import com.example.x_parentalcontrol.ui.components.GuardianEmptyState
+import com.example.x_parentalcontrol.ui.components.GuardianFilterChip
+import com.example.x_parentalcontrol.ui.components.GuardianLoadingState
+import com.example.x_parentalcontrol.ui.components.GuardianScreenHeaderCard
+import com.example.x_parentalcontrol.ui.components.GuardianStatusPill
+import com.example.x_parentalcontrol.ui.components.guardianTopBarColors
+import com.example.x_parentalcontrol.ui.theme.CardBorder
+import com.example.x_parentalcontrol.ui.theme.DarkBackground
+import com.example.x_parentalcontrol.ui.theme.DarkCardBackground
+import com.example.x_parentalcontrol.ui.theme.PrimaryAccent
+import com.example.x_parentalcontrol.ui.theme.SurfaceElevated
+import com.example.x_parentalcontrol.ui.theme.TextPrimary
+import com.example.x_parentalcontrol.ui.theme.TextSecondary
+import com.example.x_parentalcontrol.ui.theme.WarningAmber
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -59,6 +85,7 @@ import java.util.Locale
 @Composable
 fun PhotoGalleryScreen(
     photos: List<PhotoLogItem>,
+    isLoading: Boolean = false,
     showBackIcon: Boolean = false,
     showTopBar: Boolean = true,
     onBack: () -> Unit
@@ -68,31 +95,57 @@ fun PhotoGalleryScreen(
 
     val filteredPhotos = remember(photos, selectedFilter) {
         when (selectedFilter.uppercase()) {
-            "CAMERA" -> photos.filter { it.source.equals("CAMERA", ignoreCase = true) }
+            "CAMERA" -> photos.filter { it.source.contains("CAMERA", ignoreCase = true) }
             "SCREENSHOT" -> photos.filter { it.source.equals("SCREENSHOT", ignoreCase = true) }
             "DOWNLOAD" -> photos.filter { it.source.equals("DOWNLOAD", ignoreCase = true) }
             else -> photos
         }
     }
 
-    // Full-screen photo preview dialog
+    val context = LocalContext.current
+
     if (selectedPhotoForPreview != null) {
         val photo = selectedPhotoForPreview!!
-        val dateStr = SimpleDateFormat("yyyy/MM/dd HH:mm:ss", Locale.getDefault()).format(Date(photo.timestamp))
+        val dateStr = SimpleDateFormat("MMM dd, yyyy • HH:mm:ss", Locale.getDefault()).format(Date(photo.timestamp))
         val sizeKb = photo.sizeBytes / 1024
 
         Dialog(onDismissRequest = { selectedPhotoForPreview = null }) {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(8.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    .padding(4.dp),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = DarkCardBackground),
+                border = BorderStroke(1.dp, CardBorder)
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        GuardianStatusPill(text = photo.source, color = WarningAmber)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = {
+                                MediaDownloadHelper.downloadImage(
+                                    context = context,
+                                    base64Data = photo.photoBase64,
+                                    suggestedFileName = photo.fileName.ifBlank { "Photo_${photo.timestamp}.jpg" }
+                                )
+                            }) {
+                                Icon(Icons.Default.Download, contentDescription = "Download Photo", tint = PrimaryAccent)
+                            }
+                            IconButton(onClick = { selectedPhotoForPreview = null }) {
+                                Icon(Icons.Default.Close, contentDescription = "Close", tint = TextSecondary)
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
                     val bitmap = remember(photo.photoBase64) {
                         try {
                             val cleanBase64 = if (photo.photoBase64.contains(",")) {
@@ -102,7 +155,7 @@ fun PhotoGalleryScreen(
                             }
                             val bytes = Base64.decode(cleanBase64, Base64.DEFAULT)
                             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                        } catch (e: Exception) {
+                        } catch (_: Exception) {
                             null
                         }
                     }
@@ -114,25 +167,64 @@ fun PhotoGalleryScreen(
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(280.dp)
+                                .height(290.dp)
+                                .clip(RoundedCornerShape(14.dp))
                         )
                     } else {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(200.dp),
+                                .height(200.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(SurfaceElevated),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(64.dp))
+                            Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(64.dp), tint = TextSecondary)
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                    Text(text = "Source: ${photo.source}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                    Text(text = "Captured: $dateStr", style = MaterialTheme.typography.bodySmall)
+                    if (photo.fileName.isNotBlank()) {
+                        Text(
+                            text = photo.fileName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                    }
+                    Text(
+                        text = dateStr,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
                     if (sizeKb > 0) {
-                        Text(text = "File Size: ${sizeKb} KB", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            text = "$sizeKb KB",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Button(
+                        onClick = {
+                            MediaDownloadHelper.downloadImage(
+                                context = context,
+                                base64Data = photo.photoBase64,
+                                suggestedFileName = photo.fileName.ifBlank { "Photo_${photo.timestamp}.jpg" }
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryAccent, contentColor = Color.White)
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Download Photo", fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -141,8 +233,10 @@ fun PhotoGalleryScreen(
 
     if (showTopBar) {
         Scaffold(
+            containerColor = DarkBackground,
             topBar = {
                 TopAppBar(
+                    colors = guardianTopBarColors(),
                     title = { Text("Photo Gallery & Media", fontWeight = FontWeight.Bold) },
                     navigationIcon = {
                         if (showBackIcon) {
@@ -154,9 +248,10 @@ fun PhotoGalleryScreen(
                 )
             }
         ) { padding ->
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .padding(padding)
                     .padding(horizontal = 16.dp)
             ) {
                 PhotoGalleryBody(
@@ -164,21 +259,25 @@ fun PhotoGalleryScreen(
                     selectedFilter = selectedFilter,
                     onFilterChange = { selectedFilter = it },
                     filteredPhotos = filteredPhotos,
+                    isLoading = isLoading,
                     onSelectPhoto = { selectedPhotoForPreview = it }
                 )
             }
         }
     } else {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp)
+                .background(DarkBackground)
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             PhotoGalleryBody(
                 photos = photos,
                 selectedFilter = selectedFilter,
                 onFilterChange = { selectedFilter = it },
                 filteredPhotos = filteredPhotos,
+                isLoading = isLoading,
                 onSelectPhoto = { selectedPhotoForPreview = it }
             )
         }
@@ -191,96 +290,75 @@ fun PhotoGalleryBody(
     selectedFilter: String,
     onFilterChange: (String) -> Unit,
     filteredPhotos: List<PhotoLogItem>,
+    isLoading: Boolean = false,
     onSelectPhoto: (PhotoLogItem) -> Unit
 ) {
+    val context = LocalContext.current
     Column(
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Top Header Card Matching Dashboard Header
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "Photo Gallery & Media",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "${photos.size} Total Photos & Screenshots",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+        GuardianScreenHeaderCard(
+            title = "Photo Gallery & Media",
+            subtitle = "${photos.size} photos & screenshots synced",
+            icon = Icons.Default.Image,
+            accentColor = WarningAmber,
+            trailingBadge = "${filteredPhotos.size} items"
+        )
 
-                Icon(
-                    imageVector = Icons.Default.Image,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-        }
-
-        // Filter Chips
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FilterChip(
+            GuardianFilterChip(
                 selected = selectedFilter == "ALL",
                 onClick = { onFilterChange("ALL") },
-                label = { Text("All Photos") }
+                label = "All Photos",
+                accentColor = WarningAmber
             )
-            FilterChip(
+            GuardianFilterChip(
                 selected = selectedFilter == "CAMERA",
                 onClick = { onFilterChange("CAMERA") },
-                label = { Text("Camera") }
+                label = "Camera",
+                accentColor = WarningAmber
             )
-            FilterChip(
+            GuardianFilterChip(
                 selected = selectedFilter == "SCREENSHOT",
                 onClick = { onFilterChange("SCREENSHOT") },
-                label = { Text("Screenshots") }
+                label = "Screenshots",
+                accentColor = WarningAmber
             )
-            FilterChip(
+            GuardianFilterChip(
                 selected = selectedFilter == "DOWNLOAD",
                 onClick = { onFilterChange("DOWNLOAD") },
-                label = { Text("Downloads") }
+                label = "Downloads",
+                accentColor = WarningAmber
             )
         }
 
-        if (filteredPhotos.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(32.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "No photos or media logs found.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+        if (isLoading && filteredPhotos.isEmpty()) {
+            GuardianLoadingState(
+                title = "Loading gallery...",
+                subtitle = "Fetching recent photos and screenshots.",
+                accentColor = WarningAmber,
+                modifier = Modifier.weight(1f)
+            )
+        } else if (filteredPhotos.isEmpty()) {
+            GuardianEmptyState(
+                icon = Icons.Default.Image,
+                title = "No photos synced",
+                subtitle = "Captured photos and screenshots will appear here automatically.",
+                accentColor = WarningAmber,
+                modifier = Modifier.weight(1f)
+            )
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(bottom = 12.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 items(filteredPhotos, key = { it.photoId }) { photo ->
@@ -293,7 +371,7 @@ fun PhotoGalleryBody(
                             }
                             val bytes = Base64.decode(cleanBase64, Base64.DEFAULT)
                             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                        } catch (e: Exception) {
+                        } catch (_: Exception) {
                             null
                         }
                     }
@@ -305,9 +383,11 @@ fun PhotoGalleryBody(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
                             .clickable { onSelectPhoto(photo) },
-                        shape = RoundedCornerShape(12.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = DarkCardBackground),
+                        border = BorderStroke(1.dp, CardBorder)
                     ) {
                         Box(modifier = Modifier.fillMaxWidth()) {
                             if (bitmap != null) {
@@ -323,37 +403,75 @@ fun PhotoGalleryBody(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .aspectRatio(1f),
+                                        .aspectRatio(1f)
+                                        .background(SurfaceElevated),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(36.dp))
+                                    Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(36.dp), tint = TextSecondary)
                                 }
                             }
 
-                            // Source Badge Overlay
-                            Badge(
-                                containerColor = Color.Black.copy(alpha = 0.7f),
-                                contentColor = Color.White,
+                            // Top download button
+                            Box(
                                 modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(6.dp)
+                                    .align(Alignment.TopStart)
+                                    .padding(8.dp)
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Black.copy(alpha = 0.65f))
+                                    .clickable {
+                                        MediaDownloadHelper.downloadImage(
+                                            context = context,
+                                            base64Data = photo.photoBase64,
+                                            suggestedFileName = photo.fileName.ifBlank { "Photo_${photo.timestamp}.jpg" }
+                                        )
+                                    },
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text(text = photo.source, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Icon(
+                                    imageVector = Icons.Default.Download,
+                                    contentDescription = "Download Photo",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(17.dp)
+                                )
                             }
 
-                            // Date Badge Overlay
+                            // Top source pill
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(8.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color.Black.copy(alpha = 0.65f))
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = photo.source,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+
+                            // Bottom gradient scrim for clear filename/date legibility
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .align(Alignment.BottomStart)
-                                    .padding(6.dp)
+                                    .align(Alignment.BottomCenter)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f))
+                                        )
+                                    )
+                                    .padding(horizontal = 10.dp, vertical = 8.dp)
                             ) {
                                 Text(
                                     text = photo.fileName.ifBlank { dateStr },
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = Color.White,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }

@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Control Parental X</string>
+    <string name="select_language">Seleccionar idioma</string>
+    <string name="choose_app_language">Elige tu idioma preferido para la aplicación:</string>
+    <string name="continue_btn">Continuar</string>
+    <string name="english">English (Inglés)</string>
+    <string name="bangla">বাংলা (Bengalí)</string>
+    <string name="hindi">हिन्दी (Hindi)</string>
+    <string name="urdu">اردو (Urdu)</string>
+    <string name="arabic">العربية (Árabe)</string>
+    <string name="spanish">Español</string>
+</resources>

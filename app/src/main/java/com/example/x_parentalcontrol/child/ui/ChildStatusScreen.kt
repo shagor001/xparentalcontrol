@@ -1,14 +1,18 @@
 package com.example.x_parentalcontrol.child.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,15 +24,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.Accessibility
 import androidx.compose.material.icons.filled.BatterySaver
-import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.PhoneInTalk
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -37,30 +43,40 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.x_parentalcontrol.core.model.DevicePolicy
 import com.example.x_parentalcontrol.core.model.UsageReport
+import com.example.x_parentalcontrol.ui.components.GuardianStatusPill
+import com.example.x_parentalcontrol.ui.components.guardianTopBarColors
+import com.example.x_parentalcontrol.ui.theme.CardBorder
+import com.example.x_parentalcontrol.ui.theme.DangerRed
 import com.example.x_parentalcontrol.ui.theme.DarkBackground
 import com.example.x_parentalcontrol.ui.theme.DarkCardBackground
 import com.example.x_parentalcontrol.ui.theme.PrimaryAccent
 import com.example.x_parentalcontrol.ui.theme.SecondaryAccent
 import com.example.x_parentalcontrol.ui.theme.SuccessGreen
+import com.example.x_parentalcontrol.ui.theme.SurfaceElevated
 import com.example.x_parentalcontrol.ui.theme.TextPrimary
 import com.example.x_parentalcontrol.ui.theme.TextSecondary
+import com.example.x_parentalcontrol.ui.theme.WarningAmber
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,6 +91,10 @@ fun ChildStatusScreen(
     hasPhotoAccess: Boolean,
     hasContactAccess: Boolean,
     hasMicAccess: Boolean,
+    hasLocationAccess: Boolean = false,
+    hasCameraAccess: Boolean = false,
+    hasOverlayAccess: Boolean = false,
+    areAppNotificationsDisabled: Boolean = false,
     isIgnoringBatteryOpt: Boolean,
     currentPolicy: DevicePolicy?,
     usageReport: UsageReport?,
@@ -86,23 +106,36 @@ fun ChildStatusScreen(
     onRequestPhotoAccess: () -> Unit,
     onRequestContactAccess: () -> Unit,
     onRequestMicAccess: () -> Unit,
+    onRequestLocationAccess: () -> Unit = {},
+    onRequestCameraAccess: () -> Unit = {},
+    onRequestOverlayAccess: () -> Unit = {},
+    onRequestDisableAppNotifications: () -> Unit = {},
     onRequestDisableBatteryOpt: () -> Unit,
     onToggleCamouflage: (Boolean) -> Unit,
     onEmergencyCall: () -> Unit
 ) {
-    val dailyLimit = currentPolicy?.dailyLimitMinutes ?: 180
+    val dailyLimit = (currentPolicy?.dailyLimitMinutes ?: 180).coerceAtLeast(1)
     val todayUsed = usageReport?.totalForegroundMinutes ?: 0
     val remainingMins = (dailyLimit - todayUsed).coerceAtLeast(0)
+    val progress = (todayUsed.toFloat() / dailyLimit.toFloat()).coerceIn(0f, 1f)
+    val usageTint = when {
+        progress >= 0.95f -> DangerRed
+        progress >= 0.75f -> WarningAmber
+        else -> SecondaryAccent
+    }
 
     Scaffold(
         containerColor = DarkBackground,
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = DarkBackground,
-                    titleContentColor = TextPrimary
-                ),
-                title = { Text("Protection Dashboard", fontWeight = FontWeight.Bold) }
+                colors = guardianTopBarColors(),
+                title = {
+                    Text(
+                        text = "Protection Dashboard",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             )
         }
     ) { padding ->
@@ -110,53 +143,67 @@ fun ChildStatusScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            Spacer(modifier = Modifier.height(2.dp))
+
             // Hero Device Protection Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = DarkCardBackground),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                border = BorderStroke(1.dp, CardBorder)
             ) {
                 Row(
-                    modifier = Modifier.padding(20.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    PrimaryAccent.copy(alpha = 0.14f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                        .padding(18.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
                             .size(54.dp)
-                            .background(PrimaryAccent.copy(alpha = 0.2f), shape = CircleShape),
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(PrimaryAccent.copy(alpha = 0.18f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Shield,
                             contentDescription = null,
                             tint = PrimaryAccent,
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(30.dp)
                         )
                     }
 
                     Spacer(modifier = Modifier.width(16.dp))
 
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = deviceName,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.CheckCircle,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                                tint = SuccessGreen
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(SuccessGreen)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = if (isDeviceOwner) "Device Owner Admin Active" else "Active Protection Service",
                                 fontSize = 12.sp,
@@ -165,6 +212,11 @@ fun ChildStatusScreen(
                             )
                         }
                     }
+
+                    GuardianStatusPill(
+                        text = if (isDeviceOwner) "OWNER" else "GUARDED",
+                        color = SuccessGreen
+                    )
                 }
             }
 
@@ -173,22 +225,30 @@ fun ChildStatusScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = DarkCardBackground),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                border = BorderStroke(1.dp, CardBorder)
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
+                Column(modifier = Modifier.padding(18.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Timer,
-                                contentDescription = null,
-                                tint = SecondaryAccent,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(usageTint.copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Timer,
+                                    contentDescription = null,
+                                    tint = usageTint,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = "Today's Screen Time",
                                 style = MaterialTheme.typography.titleMedium,
@@ -201,17 +261,41 @@ fun ChildStatusScreen(
                             text = "${todayUsed / 60}h ${todayUsed % 60}m",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = SecondaryAccent
+                            color = usageTint
                         )
                     }
 
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(50)),
+                        color = usageTint,
+                        trackColor = SurfaceElevated,
+                        strokeCap = StrokeCap.Round
+                    )
+
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    Text(
-                        text = "Daily Limit: ${dailyLimit / 60}h ${dailyLimit % 60}m  |  Remaining: ${remainingMins / 60}h ${remainingMins % 60}m",
-                        fontSize = 12.sp,
-                        color = TextSecondary
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Daily Limit: ${dailyLimit / 60}h ${dailyLimit % 60}m",
+                            fontSize = 12.sp,
+                            color = TextSecondary
+                        )
+                        Text(
+                            text = "Remaining: ${remainingMins / 60}h ${remainingMins % 60}m",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = usageTint
+                        )
+                    }
                 }
             }
 
@@ -220,9 +304,9 @@ fun ChildStatusScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = DarkCardBackground),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                border = BorderStroke(1.dp, CardBorder)
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
+                Column(modifier = Modifier.padding(18.dp)) {
                     Text(
                         text = "Protection & Keep-Alive Permissions",
                         style = MaterialTheme.typography.titleMedium,
@@ -230,7 +314,7 @@ fun ChildStatusScreen(
                         color = TextPrimary
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         PermissionRow(
@@ -239,55 +323,94 @@ fun ChildStatusScreen(
                             icon = Icons.AutoMirrored.Filled.Message,
                             onRequest = onRequestSmsAccess
                         )
-
+                        HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
                         PermissionRow(
                             title = "Call Logs Monitor",
                             active = hasCallAccess,
                             icon = Icons.Default.Phone,
                             onRequest = onRequestCallAccess
                         )
-
+                        HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
                         PermissionRow(
                             title = "Photos & Media Monitor",
                             active = hasPhotoAccess,
                             icon = Icons.Default.Image,
                             onRequest = onRequestPhotoAccess
                         )
-
+                        HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
                         PermissionRow(
                             title = "Contacts Monitor",
                             active = hasContactAccess,
                             icon = Icons.Default.Contacts,
                             onRequest = onRequestContactAccess
                         )
-
+                        HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
                         PermissionRow(
                             title = "Microphone & Audio Monitor",
                             active = hasMicAccess,
                             icon = Icons.Default.Mic,
                             onRequest = onRequestMicAccess
                         )
-
+                        HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
+                        PermissionRow(
+                            title = "Location Access (Find Device)",
+                            active = hasLocationAccess,
+                            icon = Icons.Default.LocationOn,
+                            onRequest = onRequestLocationAccess
+                        )
+                        HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
+                        PermissionRow(
+                            title = "Camera Safety Checks",
+                            active = hasCameraAccess,
+                            icon = Icons.Default.CameraAlt,
+                            onRequest = onRequestCameraAccess
+                        )
+                        HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
+                        PermissionRow(
+                            title = "Usage Access (Screen Time)",
+                            active = hasUsageAccess,
+                            icon = Icons.Default.Timer,
+                            onRequest = onRequestUsageAccess
+                        )
+                        HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
+                        PermissionRow(
+                            title = "Display Over Other Apps",
+                            active = hasOverlayAccess,
+                            icon = Icons.Default.Layers,
+                            onRequest = onRequestOverlayAccess
+                        )
+                        HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
                         PermissionRow(
                             title = "Accessibility Lock Service",
                             active = hasAccessibilityAccess,
                             icon = Icons.Default.Accessibility,
                             onRequest = onRequestAccessibilityAccess
                         )
-
+                        HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
                         PermissionRow(
                             title = "Social Activity Monitor",
                             active = hasNotificationAccess,
                             icon = Icons.Default.Notifications,
                             onRequest = onRequestNotificationAccess
                         )
-
+                        HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
                         PermissionRow(
                             title = "Permanent Keep-Alive",
                             active = isIgnoringBatteryOpt,
                             icon = Icons.Default.BatterySaver,
                             onRequest = onRequestDisableBatteryOpt
                         )
+                        HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
+                        PermissionRow(
+                            title = "Hide App Notifications",
+                            active = areAppNotificationsDisabled,
+                            icon = Icons.Default.NotificationsOff,
+                            onRequest = onRequestDisableAppNotifications,
+                            activeLabel = "HIDDEN",
+                            actionLabel = "Turn Off",
+                            clickableWhenActive = true
+                        )
+                        HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
 
                         // App Camouflage Mode Row
                         Row(
@@ -295,13 +418,24 @@ fun ChildStatusScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                Icon(
-                                    imageVector = Icons.Default.VisibilityOff,
-                                    contentDescription = null,
-                                    tint = PrimaryAccent,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(PrimaryAccent.copy(alpha = 0.14f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.VisibilityOff,
+                                        contentDescription = null,
+                                        tint = PrimaryAccent,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
                                     text = "App Camouflage",
@@ -314,15 +448,19 @@ fun ChildStatusScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 OutlinedButton(
                                     onClick = { onToggleCamouflage(true) },
-                                    shape = RoundedCornerShape(10.dp)
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                    border = BorderStroke(1.dp, CardBorder)
                                 ) {
-                                    Text("Hide Icon", fontSize = 11.sp)
+                                    Text("Hide Icon", fontSize = 11.sp, color = TextPrimary)
                                 }
                                 OutlinedButton(
                                     onClick = { onToggleCamouflage(false) },
-                                    shape = RoundedCornerShape(10.dp)
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                    border = BorderStroke(1.dp, CardBorder)
                                 ) {
-                                    Text("Show Icon", fontSize = 11.sp)
+                                    Text("Show Icon", fontSize = 11.sp, color = TextPrimary)
                                 }
                             }
                         }
@@ -336,13 +474,20 @@ fun ChildStatusScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryAccent)
             ) {
                 Icon(Icons.Default.PhoneInTalk, contentDescription = null, tint = Color.White)
                 Spacer(modifier = Modifier.width(10.dp))
-                Text("Emergency Call / Contact Parent", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(
+                    text = "Emergency Call / Contact Parent",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
@@ -352,20 +497,38 @@ fun PermissionRow(
     title: String,
     active: Boolean,
     icon: ImageVector,
-    onRequest: () -> Unit
+    onRequest: () -> Unit,
+    activeLabel: String = "ACTIVE",
+    actionLabel: String = "Enable",
+    clickableWhenActive: Boolean = false
 ) {
+    val accent = if (active) SuccessGreen else DangerRed
+
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (active && clickableWhenActive) Modifier.clickable { onRequest() } else Modifier),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-            Icon(
-                imageVector = if (active) Icons.Default.CheckCircle else icon,
-                contentDescription = null,
-                tint = if (active) SuccessGreen else Color(0xFFFF5252),
-                modifier = Modifier.size(20.dp)
-            )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (active) Icons.Default.CheckCircle else icon,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = title,
@@ -376,19 +539,20 @@ fun PermissionRow(
         }
 
         if (active) {
-            Box(
-                modifier = Modifier
-                    .background(SuccessGreen.copy(alpha = 0.15f), shape = RoundedCornerShape(8.dp))
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
-            ) {
-                Text(text = "ACTIVE", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SuccessGreen)
-            }
+            GuardianStatusPill(text = activeLabel, color = SuccessGreen)
         } else {
             OutlinedButton(
                 onClick = onRequest,
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                border = BorderStroke(1.dp, DangerRed.copy(alpha = 0.55f))
             ) {
-                Text("Enable", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFF5252))
+                Text(
+                    text = actionLabel,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = DangerRed
+                )
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.example.x_parentalcontrol.parent.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,8 +9,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,16 +31,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.x_parentalcontrol.ui.components.GuardianStatusPill
+import com.example.x_parentalcontrol.ui.theme.CardBorder
+import com.example.x_parentalcontrol.ui.theme.DangerContainerDark
+import com.example.x_parentalcontrol.ui.theme.DangerRed
 import com.example.x_parentalcontrol.ui.theme.DarkBackground
 import com.example.x_parentalcontrol.ui.theme.DarkCardBackground
-import com.example.x_parentalcontrol.ui.theme.PrimaryAccent
+import com.example.x_parentalcontrol.ui.theme.SecondaryAccent
 import com.example.x_parentalcontrol.ui.theme.TextPrimary
 import com.example.x_parentalcontrol.ui.theme.TextSecondary
+import com.example.x_parentalcontrol.ui.theme.WarningAmber
 
 @Composable
 fun AccountPendingScreen(
@@ -48,14 +58,25 @@ fun AccountPendingScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(DarkBackground)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        WarningAmber.copy(alpha = 0.12f),
+                        DarkBackground,
+                        DarkBackground
+                    )
+                )
+            )
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = DarkCardBackground)
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = DarkCardBackground),
+            border = BorderStroke(1.dp, CardBorder)
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
@@ -64,19 +85,27 @@ fun AccountPendingScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
-                        .background(PrimaryAccent.copy(alpha = 0.2f), shape = CircleShape),
+                        .size(72.dp)
+                        .clip(CircleShape)
+                        .background(WarningAmber.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.HourglassTop,
                         contentDescription = null,
-                        tint = PrimaryAccent,
+                        tint = WarningAmber,
                         modifier = Modifier.size(36.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
+
+                GuardianStatusPill(
+                    text = "AWAITING APPROVAL",
+                    color = WarningAmber
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
                     text = "Account Pending Approval",
@@ -92,25 +121,27 @@ fun AccountPendingScreen(
                     text = "Welcome! Your parent account ($parentEmail) has been created. The System Owner is reviewing your account. Access will unlock automatically as soon as your account is approved.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    lineHeight = 20.sp
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-                Text(
+                GuardianStatusPill(
                     text = "Family ID: $familyId",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = PrimaryAccent,
-                    fontWeight = FontWeight.Bold
+                    color = SecondaryAccent
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
 
                 OutlinedButton(
                     onClick = onLogout,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF5252))
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, DangerRed.copy(alpha = 0.5f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerRed)
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
@@ -129,14 +160,25 @@ fun AccountSuspendedScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(DarkBackground)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        DangerRed.copy(alpha = 0.14f),
+                        DarkBackground,
+                        DarkBackground
+                    )
+                )
+            )
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = DarkCardBackground)
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = DarkCardBackground),
+            border = BorderStroke(1.dp, DangerRed.copy(alpha = 0.4f))
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
@@ -145,25 +187,33 @@ fun AccountSuspendedScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
-                        .background(Color(0xFFFF5252).copy(alpha = 0.2f), shape = CircleShape),
+                        .size(72.dp)
+                        .clip(CircleShape)
+                        .background(DangerContainerDark),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Lock,
                         contentDescription = null,
-                        tint = Color(0xFFFF5252),
+                        tint = DangerRed,
                         modifier = Modifier.size(36.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
+
+                GuardianStatusPill(
+                    text = "ACCOUNT SUSPENDED",
+                    color = DangerRed
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
                     text = "Parent Account Suspended",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFFFF5252),
+                    color = TextPrimary,
                     textAlign = TextAlign.Center
                 )
 
@@ -173,16 +223,19 @@ fun AccountSuspendedScreen(
                     text = "Your parent account ($parentEmail) has been suspended by the System Owner. Please contact support to renew your subscription or resolve account status.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    lineHeight = 20.sp
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Button(
                     onClick = onLogout,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF5252))
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = DangerRed)
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = Color.White)
                     Spacer(modifier = Modifier.width(8.dp))

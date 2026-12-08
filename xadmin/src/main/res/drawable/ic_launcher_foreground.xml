@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer Protective Shield Emblem Body -->
+    <path
+        android:fillColor="#00B4D8"
+        android:pathData="M54,18 L82,28 C82,56 68,78 54,88 C40,78 26,56 26,28 Z" />
+
+    <!-- Inner Dark Shield Inset -->
+    <path
+        android:fillColor="#0B132B"
+        android:pathData="M54,23 L77,31 C77,55 64,74 54,82 C44,74 31,55 31,31 Z" />
+
+    <!-- Stylized White "X" Brand Symbol inside Shield -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M40,38 L48,38 L54,47 L60,38 L68,38 L59,51 L68,64 L60,64 L54,55 L48,64 L40,64 L49,51 Z" />
+
+    <!-- Center Protection Glow Check Dot -->
+    <path
+        android:fillColor="#7209B7"
+        android:pathData="M54,49 A3,3 0 1,1 53.9,49 Z" />
+
+</vector>

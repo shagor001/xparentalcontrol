@@ -48,22 +48,16 @@ fun WeeklyScreenTimeBarChart(
 ) {
     val sampleData = remember(weeklyData) {
         if (weeklyData.isNotEmpty()) weeklyData else listOf(
-            DailyUsage("Mon", 110),
-            DailyUsage("Tue", 145),
-            DailyUsage("Wed", 90),
-            DailyUsage("Thu", 160),
-            DailyUsage("Fri", 190),
-            DailyUsage("Sat", 210),
-            DailyUsage("Sun", 105, isToday = true)
+            DailyUsage("Today", 0, isToday = true)
         )
     }
 
     val maxMins = remember(sampleData) {
-        (sampleData.maxOfOrNull { it.minutes } ?: 240).coerceAtLeast(120)
+        (sampleData.maxOfOrNull { it.minutes } ?: 60).coerceAtLeast(60)
     }
 
     val avgMins = remember(sampleData) {
-        sampleData.map { it.minutes }.average().toInt()
+        if (sampleData.isEmpty()) 0 else sampleData.map { it.minutes }.average().toInt()
     }
 
     Card(
@@ -84,13 +78,13 @@ fun WeeklyScreenTimeBarChart(
             ) {
                 Column {
                     Text(
-                        text = "Weekly Analytics",
+                        text = "App Usage Breakdown",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
                     Text(
-                        text = "Daily Avg: ${avgMins / 60}h ${avgMins % 60}m",
+                        text = "Avg: ${avgMins / 60}h ${avgMins % 60}m",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )

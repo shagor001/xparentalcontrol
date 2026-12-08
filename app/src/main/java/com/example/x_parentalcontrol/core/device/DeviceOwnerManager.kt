@@ -104,19 +104,32 @@ class DeviceOwnerManager(private val context: Context) {
         }
     }
 
+    fun getSuspendedPackages(packages: List<String>): List<String> {
+        if (!isDeviceOwner() || packages.isEmpty()) return emptyList()
+        return packages.filter { pkg ->
+            try {
+                dpm.isPackageSuspended(adminComponent, pkg)
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+
     /**
      * Applies full device restrictions from policy (blocking suspended packages).
      */
     fun applyDeviceRestrictions(policy: DevicePolicy): RestrictionResult {
+        val actualApps = com.example.x_parentalcontrol.core.model.PolicyRuleCodec
+            .actualBlockedApps(policy.blockedPackages)
         if (!isDeviceOwner()) {
             return RestrictionResult(
                 appliedSuccessfully = false,
-                failedPackages = policy.blockedPackages,
+                failedPackages = actualApps,
                 unsupportedOperations = listOf("Device Owner privilege required")
             )
         }
 
-        val failed = suspendApplications(policy.blockedPackages)
+        val failed = suspendApplications(actualApps)
         return RestrictionResult(
             appliedSuccessfully = failed.isEmpty(),
             failedPackages = failed,

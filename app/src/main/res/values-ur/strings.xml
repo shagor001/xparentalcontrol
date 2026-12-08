@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">X-پیرنٹل کنٹرول</string>
+    <string name="select_language">زبان منتخب کریں</string>
+    <string name="choose_app_language">ایپ کے لیے اپنی پسندیدہ زبان منتخب کریں:</string>
+    <string name="continue_btn">آگے بڑھیں</string>
+    <string name="english">English (انگریزی)</string>
+    <string name="bangla">বাংলা (بنگالی)</string>
+    <string name="hindi">हिन्दी (ہندی)</string>
+    <string name="urdu">اردو</string>
+    <string name="arabic">العربية (عربی)</string>
+    <string name="spanish">Español (ہسپانوی)</string>
+</resources>

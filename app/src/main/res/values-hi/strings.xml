@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">X-पैरेंटल कंट्रोल</string>
+    <string name="select_language">भाषा चुनें</string>
+    <string name="choose_app_language">X-पैरेंटल कंट्रोल ऐप के लिए अपनी पसंदीदा भाषा चुनें:</string>
+    <string name="continue_btn">आगे बढ़ें</string>
+    <string name="english">English (अंग्रेज़ी)</string>
+    <string name="bangla">বাংলা (बांग्ला)</string>
+    <string name="hindi">हिन्दी</string>
+    <string name="urdu">اردو (उर्दू)</string>
+    <string name="arabic">العربية (अरबी)</string>
+    <string name="spanish">Español (स्पैनिश)</string>
+</resources>

@@ -13,14 +13,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.x_parentalcontrol.child.ui.BlockedAppOverlayActivity
 import com.example.x_parentalcontrol.child.ui.ChildPairingScreen
@@ -32,11 +35,23 @@ import com.example.x_parentalcontrol.core.device.AppInventoryRepository
 import com.example.x_parentalcontrol.core.device.DeviceOwnerManager
 import com.example.x_parentalcontrol.core.device.ProtectedPackages
 import com.example.x_parentalcontrol.core.device.UsageStatsRepository
+import com.example.x_parentalcontrol.core.firebase.DashboardSummaryCounts
 import com.example.x_parentalcontrol.core.firebase.FirebaseAuthRepository
 import com.example.x_parentalcontrol.core.firebase.FirestoreRepository
+import com.example.x_parentalcontrol.core.model.AppReleaseConfig
+import com.example.x_parentalcontrol.core.model.CallLogItem
 import com.example.x_parentalcontrol.core.model.ChildDevice
+import com.example.x_parentalcontrol.core.model.ContactItem
 import com.example.x_parentalcontrol.core.model.DevicePolicy
 import com.example.x_parentalcontrol.core.model.EnrollmentInvitation
+import com.example.x_parentalcontrol.core.model.PhotoLogItem
+import com.example.x_parentalcontrol.core.model.RemoteCommand
+import com.example.x_parentalcontrol.core.model.WebsiteLogItem
+import com.example.x_parentalcontrol.core.subscription.SubscriptionConfig
+import com.example.x_parentalcontrol.core.update.AppUpdateManager
+import com.example.x_parentalcontrol.core.update.AppUpdateUrlHelper
+import com.example.x_parentalcontrol.core.update.InstallLaunchResult
+import com.example.x_parentalcontrol.core.update.UpdateUiState
 import com.example.x_parentalcontrol.parent.ui.AddDeviceQrScreen
 import com.example.x_parentalcontrol.parent.ui.AppBlockingScreen
 import com.example.x_parentalcontrol.parent.ui.BedtimeSchoolScheduleScreen
@@ -45,7 +60,9 @@ import com.example.x_parentalcontrol.parent.ui.NotificationLogsScreen
 import com.example.x_parentalcontrol.parent.ui.ParentAuthScreen
 import com.example.x_parentalcontrol.parent.ui.ParentDashboardScreen
 import com.example.x_parentalcontrol.parent.ui.ParentSettingsScreen
+import com.example.x_parentalcontrol.parent.ui.SubscriptionScreen
 import com.example.x_parentalcontrol.ui.RoleSelectionScreen
+import com.example.x_parentalcontrol.ui.components.AppUpdateDialog
 import com.example.x_parentalcontrol.parent.ui.ScreenTimeLimitsScreen
 import com.example.x_parentalcontrol.service.AppLockService
 import com.example.x_parentalcontrol.service.FamilyGuardAccessibilityService
@@ -64,8 +81,11 @@ class MainActivity : ComponentActivity() {
     private lateinit var usageStatsRepo: UsageStatsRepository
     private lateinit var appInventoryRepo: AppInventoryRepository
 
+    private val currentIntentState = mutableStateOf<Intent?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        currentIntentState.value = intent
 
         prefsManager = PreferencesManager(applicationContext)
         authRepo = FirebaseAuthRepository()
@@ -73,16 +93,6 @@ class MainActivity : ComponentActivity() {
         deviceOwnerManager = DeviceOwnerManager(applicationContext)
         usageStatsRepo = UsageStatsRepository(applicationContext)
         appInventoryRepo = AppInventoryRepository(applicationContext)
-
-        // Schedule periodic screen time enforcer
-        ScreenTimeEnforcerWorker.schedule(applicationContext)
-
-        // Start AppLockService foreground overlay monitor
-        try {
-            AppLockService.start(applicationContext)
-        } catch (e: Exception) {
-            // Service handles background startup limits
-        }
 
         setContent {
             XParentalControlTheme {
@@ -97,14 +107,52 @@ class MainActivity : ComponentActivity() {
                         deviceOwnerManager = deviceOwnerManager,
                         usageStatsRepo = usageStatsRepo,
                         appInventoryRepo = appInventoryRepo,
+                        launchIntent = currentIntentState.value,
                         openUsageAccessSettings = { startActivity(Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)) },
                         openNotificationAccessSettings = { startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
                         openAccessibilitySettings = { startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                        openOverlaySettings = { openOverlaySettings() },
                         openDisableBatteryOptSettings = { requestDisableBatteryOptimization() },
+                        openAppNotificationSettings = { openAppNotificationSettings() },
                         openEmergencyDialer = { openEmergencyDialer() }
                     )
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        currentIntentState.value = intent
+    }
+
+    private fun openOverlaySettings() {
+        try {
+            val intent = Intent(
+                android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                android.net.Uri.parse("package:$packageName")
+            )
+            startActivity(intent)
+        } catch (e: Exception) {
+            try {
+                startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun openAppNotificationSettings() {
+        try {
+            val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+            }
+            startActivity(intent)
+        } catch (e: Exception) {
+            val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = android.net.Uri.parse("package:$packageName")
+            }
+            startActivity(intent)
         }
     }
 
@@ -135,22 +183,22 @@ fun FamilyGuardAppNavHost(
     deviceOwnerManager: DeviceOwnerManager,
     usageStatsRepo: UsageStatsRepository,
     appInventoryRepo: AppInventoryRepository,
+    launchIntent: Intent?,
     openUsageAccessSettings: () -> Unit,
     openNotificationAccessSettings: () -> Unit,
     openAccessibilitySettings: () -> Unit,
+    openOverlaySettings: () -> Unit,
     openDisableBatteryOptSettings: () -> Unit,
+    openAppNotificationSettings: () -> Unit,
     openEmergencyDialer: () -> Unit
 ) {
     val navController = rememberNavController()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    val activity = context as? ComponentActivity
-    val launchIntent = activity?.intent
-
     val isLaunchedFromCalculator = remember(launchIntent) {
         val component = launchIntent?.component?.className ?: ""
-        component.contains("CalculatorAlias")
+        component.contains("CalculatorAlias") || component.contains("SettingsAlias")
     }
 
     val isUnlockedViaSecretCode = remember(launchIntent) {
@@ -161,6 +209,7 @@ fun FamilyGuardAppNavHost(
     val savedDeviceId by prefsManager.deviceIdFlow.collectAsState(initial = "")
     val savedFamilyId by prefsManager.familyIdFlow.collectAsState(initial = "")
     val firebaseUser by authRepo.authStateFlow.collectAsState(initial = authRepo.currentUser)
+    val isSignedInParent = firebaseUser != null && firebaseUser?.isAnonymous != true
 
     var familyId by remember { mutableStateOf("") }
     var selectedChildDevice by remember { mutableStateOf<ChildDevice?>(null) }
@@ -170,10 +219,19 @@ fun FamilyGuardAppNavHost(
     var isAuthLoading by remember { mutableStateOf(false) }
     var isInitialNavigationDone by remember { mutableStateOf(false) }
 
-    val startDestination = remember(savedRole, firebaseUser, savedDeviceId, savedFamilyId, isLaunchedFromCalculator, isUnlockedViaSecretCode) {
+    LaunchedEffect(savedFamilyId) {
+        if (familyId.isBlank() && savedFamilyId.isNotBlank()) {
+            familyId = savedFamilyId
+        }
+    }
+
+    val appLanguageCode by prefsManager.appLanguageFlow.collectAsState(initial = "")
+
+    val startDestination = remember(appLanguageCode, savedRole, isSignedInParent, savedDeviceId, savedFamilyId, isLaunchedFromCalculator, isUnlockedViaSecretCode) {
         when {
+            appLanguageCode.isBlank() -> "language_selection"
             isLaunchedFromCalculator && !isUnlockedViaSecretCode -> "calculator"
-            savedRole == "PARENT" && firebaseUser != null -> "parent_dashboard"
+            savedRole == "PARENT" && isSignedInParent -> "parent_dashboard"
             savedRole == "PARENT" -> "parent_auth"
             savedRole == "CHILD" && savedDeviceId.isNotBlank() && savedFamilyId.isNotBlank() -> "child_status"
             savedRole == "CHILD" -> "child_welcome"
@@ -181,16 +239,22 @@ fun FamilyGuardAppNavHost(
         }
     }
 
-    LaunchedEffect(savedRole, savedDeviceId, savedFamilyId, firebaseUser, isLaunchedFromCalculator, isUnlockedViaSecretCode) {
+    LaunchedEffect(appLanguageCode, savedRole, savedDeviceId, savedFamilyId, isSignedInParent, isLaunchedFromCalculator, isUnlockedViaSecretCode) {
         if (!isInitialNavigationDone) {
             when {
+                appLanguageCode.isBlank() -> {
+                    isInitialNavigationDone = true
+                    navController.navigate("language_selection") {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
                 isLaunchedFromCalculator && !isUnlockedViaSecretCode -> {
                     isInitialNavigationDone = true
                     navController.navigate("calculator") {
                         popUpTo(0) { inclusive = true }
                     }
                 }
-                savedRole == "PARENT" && firebaseUser != null -> {
+                savedRole == "PARENT" && isSignedInParent -> {
                     isInitialNavigationDone = true
                     navController.navigate("parent_dashboard") {
                         popUpTo(0) { inclusive = true }
@@ -218,21 +282,80 @@ fun FamilyGuardAppNavHost(
         }
     }
 
-    val currentFamily by firestoreRepo.getFamilyFlow(familyId).collectAsState(initial = null)
-
-    LaunchedEffect(firebaseUser) {
-        if (firebaseUser != null) {
-            val fId = firestoreRepo.getParentFamilyId(firebaseUser!!.uid)
-            if (fId != null) {
-                familyId = fId
-                prefsManager.setFamilyId(fId)
+    LaunchedEffect(isUnlockedViaSecretCode, savedRole, isSignedInParent, savedDeviceId, savedFamilyId) {
+        if (isUnlockedViaSecretCode && navController.currentDestination?.route == "calculator") {
+            val target = when {
+                savedRole == "PARENT" && isSignedInParent -> "parent_dashboard"
+                savedRole == "PARENT" -> "parent_auth"
+                savedRole == "CHILD" && savedDeviceId.isNotBlank() && savedFamilyId.isNotBlank() -> "child_status"
+                savedRole == "CHILD" -> "child_welcome"
+                else -> "role_selection"
+            }
+            navController.navigate(target) {
+                popUpTo("calculator") { inclusive = true }
             }
         }
     }
 
-    LaunchedEffect(currentFamily, savedRole, firebaseUser) {
+    val currentFamily by firestoreRepo.getFamilyFlow(
+        if (savedRole == "PARENT" && isSignedInParent) familyId else ""
+    ).collectAsState(initial = null)
+
+    val remotePlans by firestoreRepo.getSubscriptionPlansFlow()
+        .collectAsState(initial = SubscriptionConfig.DEFAULT_PLANS)
+
+    val effectivePolicy = remember(currentFamily, remotePlans) {
+        SubscriptionConfig.resolveEffectivePolicy(currentFamily, remotePlans)
+    }
+
+    val pruneIntervalMinutes by prefsManager.pruneIntervalMinutesFlow
+        .collectAsState(initial = SubscriptionConfig.DEFAULT_FREE_PLAN.defaultSyncIntervalMinutes)
+
+    LaunchedEffect(savedRole, currentFamily?.subscriptionTier, effectivePolicy.allowedSyncIntervalsMinutes, pruneIntervalMinutes) {
+        if (savedRole == "PARENT" && currentFamily != null &&
+            pruneIntervalMinutes !in effectivePolicy.allowedSyncIntervalsMinutes
+        ) {
+            val sanitized = SubscriptionConfig.sanitizeSyncInterval(pruneIntervalMinutes, effectivePolicy)
+            prefsManager.setPruneIntervalMinutes(sanitized)
+            com.example.x_parentalcontrol.worker.LogPruningWorker.schedule(
+                context = context,
+                intervalMinutes = sanitized,
+                replaceExisting = true
+            )
+        }
+    }
+
+    LaunchedEffect(savedRole) {
+        val appCtx = context.applicationContext
+        if (savedRole == "CHILD") {
+            ScreenTimeEnforcerWorker.schedule(appCtx)
+            try {
+                AppLockService.start(appCtx)
+            } catch (_: Exception) {
+                // Service handles background startup limits
+            }
+        } else if (savedRole == "PARENT") {
+            ScreenTimeEnforcerWorker.cancel(appCtx)
+            AppLockService.stop(appCtx)
+        }
+    }
+
+    LaunchedEffect(firebaseUser, savedRole) {
+        val user = firebaseUser
+        if (savedRole == "PARENT" && user != null && !user.isAnonymous) {
+            val fId = firestoreRepo.getParentFamilyId(user.uid)
+            if (fId != null) {
+                familyId = fId
+                prefsManager.setFamilyId(fId)
+            }
+        } else if (savedRole == "CHILD") {
+            authRepo.ensureChildAnonymousAuth()
+        }
+    }
+
+    LaunchedEffect(currentFamily, savedRole, isSignedInParent) {
         val status = (currentFamily?.accountStatus ?: "APPROVED").uppercase()
-        if (savedRole == "PARENT" && firebaseUser != null) {
+        if (savedRole == "PARENT" && isSignedInParent) {
             when {
                 status.contains("PENDING") -> {
                     navController.navigate("account_pending") {
@@ -248,7 +371,93 @@ fun FamilyGuardAppNavHost(
         }
     }
 
+    // --- IN-APP OTA UPDATE STATE ---
+    val releaseConfig by firestoreRepo.getAppReleaseConfigFlow().collectAsState(initial = null)
+    var manualReleaseConfig by remember { mutableStateOf<AppReleaseConfig?>(null) }
+    val activeReleaseConfig = manualReleaseConfig ?: releaseConfig
+    val currentVersionCode = remember { AppUpdateManager.getInstalledVersionCode(context) }
+    val currentVersionName = remember { AppUpdateManager.getInstalledVersionName(context) }
+    val isUpdateAvailable = remember(activeReleaseConfig, currentVersionCode) {
+        AppUpdateUrlHelper.isUpdateAvailable(activeReleaseConfig, currentVersionCode)
+    }
+    val isUpdateMandatory = remember(activeReleaseConfig, currentVersionCode) {
+        AppUpdateUrlHelper.isUpdateMandatory(activeReleaseConfig, currentVersionCode)
+    }
+    var dismissedVersionCode by rememberSaveable { mutableStateOf<Long?>(null) }
+    var forceShowUpdateDialog by remember { mutableStateOf(false) }
+    var updateUiState by remember { mutableStateOf<UpdateUiState>(UpdateUiState.Idle) }
+    var updateDownloadJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+    val isStealthCalculatorActive = currentRoute == "calculator"
+
+    fun attemptLaunchInstaller(apkFile: java.io.File, apkUrl: String) {
+        when (val launchResult = AppUpdateManager.launchInstaller(context, apkFile)) {
+            is InstallLaunchResult.Launched -> {
+                updateUiState = UpdateUiState.ReadyOrInstalling(apkFile)
+            }
+            is InstallLaunchResult.NeedsUnknownSourcesPermission -> {
+                updateUiState = UpdateUiState.WaitingInstallPermission(apkFile)
+                AppUpdateManager.openUnknownAppSourcesSettings(context)
+            }
+            is InstallLaunchResult.Failed -> {
+                updateUiState = UpdateUiState.Error(launchResult.reason, apkUrl)
+            }
+        }
+    }
+
+    fun startApkDownloadAndInstall(config: AppReleaseConfig) {
+        updateDownloadJob?.cancel()
+        updateDownloadJob = scope.launch {
+            updateUiState = UpdateUiState.Downloading(progress = null, downloadedBytes = 0L, totalBytes = -1L)
+            val result = AppUpdateManager.downloadApk(context, config.apkUrl) { progress, dl, total ->
+                updateUiState = UpdateUiState.Downloading(progress, dl, total)
+            }
+            result.onSuccess { apkFile ->
+                attemptLaunchInstaller(apkFile, config.apkUrl)
+            }.onFailure { err ->
+                updateUiState = UpdateUiState.Error(
+                    message = err.localizedMessage ?: "Failed downloading update.",
+                    fallbackUrl = config.apkUrl
+                )
+            }
+        }
+    }
+
+    val appLifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(appLifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                val waiting = updateUiState as? UpdateUiState.WaitingInstallPermission
+                if (waiting != null && AppUpdateManager.canRequestPackageInstalls(context)) {
+                    attemptLaunchInstaller(waiting.apkFile, activeReleaseConfig?.apkUrl.orEmpty())
+                }
+            }
+        }
+        appLifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            appLifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     NavHost(navController = navController, startDestination = startDestination) {
+        // --- FIRST-OPEN LANGUAGE SELECTION ---
+        composable("language_selection") {
+            com.example.x_parentalcontrol.ui.LanguageSelectionScreen(
+                currentLanguageCode = appLanguageCode,
+                onLanguageSelected = { selectedCode ->
+                    scope.launch {
+                        prefsManager.setAppLanguage(selectedCode)
+                        com.example.x_parentalcontrol.core.language.LocaleHelper.wrap(context, selectedCode)
+                        navController.navigate("role_selection") {
+                            popUpTo("language_selection") { inclusive = true }
+                        }
+                    }
+                }
+            )
+        }
+
         // --- ACCOUNT APPROVAL STATUS SCREENS ---
         composable("account_pending") {
             com.example.x_parentalcontrol.parent.ui.AccountPendingScreen(
@@ -288,7 +497,8 @@ fun FamilyGuardAppNavHost(
                 onSelectParent = {
                     scope.launch {
                         prefsManager.setRole("PARENT")
-                        navController.navigate(if (authRepo.currentUser != null) "parent_dashboard" else "parent_auth") {
+                        val parentSignedIn = authRepo.currentUser?.let { !it.isAnonymous } == true
+                        navController.navigate(if (parentSignedIn) "parent_dashboard" else "parent_auth") {
                             popUpTo("role_selection") { inclusive = true }
                         }
                     }
@@ -296,8 +506,17 @@ fun FamilyGuardAppNavHost(
                 onSelectChild = {
                     scope.launch {
                         prefsManager.setRole("CHILD")
+                        authRepo.ensureChildAnonymousAuth()
                         navController.navigate("child_welcome") {
                             popUpTo("role_selection") { inclusive = true }
+                        }
+                    }
+                },
+                onBackToLanguage = {
+                    scope.launch {
+                        prefsManager.setAppLanguage("")
+                        navController.navigate("language_selection") {
+                            popUpTo(0) { inclusive = true }
                         }
                     }
                 }
@@ -314,17 +533,20 @@ fun FamilyGuardAppNavHost(
                         isAuthLoading = true
                         authError = null
                         val result = authRepo.loginParent(email, password)
-                        isAuthLoading = false
                         result.onSuccess { user ->
                             val fId = firestoreRepo.getParentFamilyId(user.uid)
+                            isAuthLoading = false
                             if (fId != null) {
                                 familyId = fId
                                 prefsManager.setFamilyId(fId)
                                 navController.navigate("parent_dashboard") {
                                     popUpTo("parent_auth") { inclusive = true }
                                 }
+                            } else {
+                                authError = "Could not load your family profile. Please check your connection and try again."
                             }
                         }.onFailure {
+                            isAuthLoading = false
                             authError = it.localizedMessage ?: "Login failed"
                         }
                     }
@@ -357,6 +579,14 @@ fun FamilyGuardAppNavHost(
                         authRepo.sendPasswordResetEmail(email)
                         authError = "Password reset email sent to $email"
                     }
+                },
+                onSwitchMode = {
+                    scope.launch {
+                        prefsManager.setRole("")
+                        navController.navigate("role_selection") {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
                 }
             )
         }
@@ -376,12 +606,15 @@ fun FamilyGuardAppNavHost(
             val policyDoc by firestoreRepo.getDevicePolicyFlow(familyId, activeDeviceId).collectAsState(initial = null)
             val todayStr = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) }
             val usageReport by firestoreRepo.getUsageReportFlow(familyId, activeDeviceId, todayStr).collectAsState(initial = null)
-            val recentMessages by firestoreRepo.getNotificationLogsFlow(familyId, activeDeviceId).collectAsState(initial = emptyList())
-            val callLogs by firestoreRepo.getCallLogsFlow(familyId, activeDeviceId).collectAsState(initial = emptyList())
-            val photoLogs by firestoreRepo.getPhotoLogsFlow(familyId, activeDeviceId).collectAsState(initial = emptyList())
-            val contactsList by firestoreRepo.getContactsFlow(familyId, activeDeviceId).collectAsState(initial = emptyList())
-            val websiteLogs by firestoreRepo.getWebsiteLogsFlow(familyId, activeDeviceId).collectAsState(initial = emptyList())
-            val commands by firestoreRepo.getRemoteCommandsFlow(familyId, activeDeviceId).collectAsState(initial = emptyList())
+            val recentMessages by firestoreRepo.getNotificationLogsFlow(
+                familyId = familyId,
+                deviceId = activeDeviceId,
+                limit = effectivePolicy.maxSocialNotificationRecords.toLong(),
+                retentionDays = effectivePolicy.historyRetentionDays
+            ).collectAsState(initial = emptyList())
+            val enforcementEvents by firestoreRepo.getEnforcementEventsFlow(familyId, activeDeviceId).collectAsState(initial = emptyList())
+
+            var commandFeedback by remember(activeDeviceId) { mutableStateOf<String?>(null) }
 
             val lastCheckedSms by prefsManager.lastCheckedSmsTimeFlow.collectAsState(initial = 0L)
             val lastCheckedSocial by prefsManager.lastCheckedSocialTimeFlow.collectAsState(initial = 0L)
@@ -391,17 +624,166 @@ fun FamilyGuardAppNavHost(
             val lastCheckedContact by prefsManager.lastCheckedContactTimeFlow.collectAsState(initial = 0L)
             val lastCheckedAppTimes by prefsManager.lastCheckedAppTimesFlow.collectAsState(initial = emptyMap())
 
+            var selectedBottomNav by rememberSaveable { mutableIntStateOf(0) }
+            var activeOverlay by rememberSaveable { mutableStateOf<String?>(null) }
+
+            var cachedCallLogs by remember(activeDeviceId) { mutableStateOf<List<CallLogItem>?>(null) }
+            var cachedPhotoLogs by remember(activeDeviceId) { mutableStateOf<List<PhotoLogItem>?>(null) }
+            var cachedContacts by remember(activeDeviceId) { mutableStateOf<List<ContactItem>?>(null) }
+            var cachedWebsiteLogs by remember(activeDeviceId) { mutableStateOf<List<WebsiteLogItem>?>(null) }
+            var cachedCommands by remember(activeDeviceId) { mutableStateOf<List<RemoteCommand>?>(null) }
+
+            var isCallsLoading by remember(activeDeviceId) { mutableStateOf(false) }
+            var isPhotosLoading by remember(activeDeviceId) { mutableStateOf(false) }
+            var isContactsLoading by remember(activeDeviceId) { mutableStateOf(false) }
+            var isWebLoading by remember(activeDeviceId) { mutableStateOf(false) }
+
+            var summaryCounts by remember(activeDeviceId) { mutableStateOf(DashboardSummaryCounts()) }
+            var summaryRefreshTrigger by remember { mutableIntStateOf(0) }
+            var lastSummaryFetchMs by remember(activeDeviceId) { mutableStateOf(0L) }
+            var lastSummaryKey by remember(activeDeviceId) { mutableStateOf("") }
+
+            val isHomeTabOpen = activeOverlay == null && selectedBottomNav == 0
+            val isCallsOpen = activeOverlay == null && selectedBottomNav == 2
+            val isPhotosOpen = activeOverlay == null && selectedBottomNav == 3
+            val isRemoteOpen = activeOverlay == null && selectedBottomNav == 4
+            val isWebOpen = activeOverlay == "WEB"
+            val isContactsOpen = activeOverlay == "CONTACTS"
+
+            LaunchedEffect(
+                isHomeTabOpen,
+                familyId,
+                activeDeviceId,
+                summaryRefreshTrigger,
+                lastCheckedCall,
+                lastCheckedPhoto,
+                lastCheckedWeb,
+                lastCheckedContact,
+                activeDevice?.lastCallAt,
+                activeDevice?.lastPhotoAt,
+                activeDevice?.lastWebAt,
+                activeDevice?.lastContactAt,
+                activeDevice?.lastCommandAt
+            ) {
+                if (isHomeTabOpen && familyId.isNotBlank() && activeDeviceId.isNotBlank()) {
+                    val currentKey = "$familyId|$activeDeviceId|$summaryRefreshTrigger|$lastCheckedCall|$lastCheckedPhoto|$lastCheckedWeb|$lastCheckedContact|${activeDevice?.lastCallAt}|${activeDevice?.lastPhotoAt}|${activeDevice?.lastWebAt}|${activeDevice?.lastContactAt}|${activeDevice?.lastCommandAt}"
+                    val now = System.currentTimeMillis()
+                    if (currentKey != lastSummaryKey || (now - lastSummaryFetchMs) >= 60_000L) {
+                        val fetched = firestoreRepo.fetchDashboardSummaryCounts(
+                            familyId = familyId,
+                            deviceId = activeDeviceId,
+                            lastCheckedCallTime = lastCheckedCall,
+                            lastCheckedPhotoTime = lastCheckedPhoto,
+                            lastCheckedWebTime = lastCheckedWeb,
+                            lastCheckedContactTime = lastCheckedContact
+                        )
+                        if (fetched.isLoaded) {
+                            summaryCounts = fetched
+                            lastSummaryKey = currentKey
+                            lastSummaryFetchMs = System.currentTimeMillis()
+                        }
+                    }
+                }
+            }
+
+            LaunchedEffect(
+                isCallsOpen,
+                familyId,
+                activeDeviceId,
+                effectivePolicy.maxCallLogRecords,
+                effectivePolicy.historyRetentionDays
+            ) {
+                if (isCallsOpen && familyId.isNotBlank() && activeDeviceId.isNotBlank()) {
+                    if (cachedCallLogs == null) isCallsLoading = true
+                    firestoreRepo.getCallLogsFlow(
+                        familyId = familyId,
+                        deviceId = activeDeviceId,
+                        limit = effectivePolicy.maxCallLogRecords.toLong(),
+                        retentionDays = effectivePolicy.historyRetentionDays
+                    ).collect { list ->
+                        cachedCallLogs = list
+                        isCallsLoading = false
+                    }
+                } else {
+                    isCallsLoading = false
+                }
+            }
+
+            LaunchedEffect(
+                isPhotosOpen,
+                familyId,
+                activeDeviceId,
+                effectivePolicy.maxPhotosPerDevice
+            ) {
+                if (isPhotosOpen && familyId.isNotBlank() && activeDeviceId.isNotBlank()) {
+                    if (cachedPhotoLogs == null) isPhotosLoading = true
+                    firestoreRepo.getPhotoLogsFlow(
+                        familyId = familyId,
+                        deviceId = activeDeviceId,
+                        limit = effectivePolicy.maxPhotosPerDevice.toLong()
+                    ).collect { list ->
+                        cachedPhotoLogs = list
+                        isPhotosLoading = false
+                    }
+                } else {
+                    isPhotosLoading = false
+                }
+            }
+
+            LaunchedEffect(isContactsOpen, familyId, activeDeviceId) {
+                if (isContactsOpen && familyId.isNotBlank() && activeDeviceId.isNotBlank()) {
+                    if (cachedContacts == null) isContactsLoading = true
+                    firestoreRepo.getContactsFlow(familyId, activeDeviceId).collect { list ->
+                        cachedContacts = list
+                        isContactsLoading = false
+                    }
+                } else {
+                    isContactsLoading = false
+                }
+            }
+
+            LaunchedEffect(
+                isWebOpen,
+                familyId,
+                activeDeviceId,
+                effectivePolicy.maxBrowserHistoryRecords,
+                effectivePolicy.historyRetentionDays
+            ) {
+                if (isWebOpen && familyId.isNotBlank() && activeDeviceId.isNotBlank()) {
+                    if (cachedWebsiteLogs == null) isWebLoading = true
+                    firestoreRepo.getWebsiteLogsFlow(
+                        familyId = familyId,
+                        deviceId = activeDeviceId,
+                        limit = effectivePolicy.maxBrowserHistoryRecords.toLong(),
+                        retentionDays = effectivePolicy.historyRetentionDays
+                    ).collect { list ->
+                        cachedWebsiteLogs = list
+                        isWebLoading = false
+                    }
+                } else {
+                    isWebLoading = false
+                }
+            }
+
+            LaunchedEffect(isRemoteOpen, familyId, activeDeviceId) {
+                if (isRemoteOpen && familyId.isNotBlank() && activeDeviceId.isNotBlank()) {
+                    firestoreRepo.getRemoteCommandsFlow(familyId, activeDeviceId).collect { list ->
+                        cachedCommands = list
+                    }
+                }
+            }
+
             ParentDashboardScreen(
                 devices = devices,
                 selectedDevice = activeDevice,
                 currentPolicy = policyDoc,
                 usageReport = usageReport,
                 recentMessages = recentMessages,
-                callLogs = callLogs,
-                photos = photoLogs,
-                contacts = contactsList,
-                websiteLogs = websiteLogs,
-                commands = commands,
+                callLogs = cachedCallLogs ?: emptyList(),
+                photos = cachedPhotoLogs ?: emptyList(),
+                contacts = cachedContacts ?: emptyList(),
+                websiteLogs = cachedWebsiteLogs ?: emptyList(),
+                commands = cachedCommands ?: emptyList(),
                 pendingPairingRequests = pendingRequests,
                 lastCheckedSmsTime = lastCheckedSms,
                 lastCheckedSocialTime = lastCheckedSocial,
@@ -410,6 +792,207 @@ fun FamilyGuardAppNavHost(
                 lastCheckedWebTime = lastCheckedWeb,
                 lastCheckedContactTime = lastCheckedContact,
                 lastCheckedAppTimes = lastCheckedAppTimes,
+                family = currentFamily,
+                effectivePolicy = effectivePolicy,
+                commandFeedback = commandFeedback,
+                onDismissCommandFeedback = { commandFeedback = null },
+                onOpenSubscription = { navController.navigate("subscription") },
+                onOpenNannyAi = {
+                    if (activeDevice != null) {
+                        selectedChildDevice = activeDevice
+                        currentPolicy = policyDoc
+                        navController.navigate("nanny_ai")
+                    } else {
+                        navController.navigate("add_device_qr")
+                    }
+                },
+                enforcementEvents = enforcementEvents,
+                onTogglePauseDevice = { pause ->
+                    if (activeDevice != null) {
+                        scope.launch {
+                            val codec = com.example.x_parentalcontrol.core.model.PolicyRuleCodec
+                            val base = policyDoc ?: currentPolicy ?: DevicePolicy(deviceId = activeDevice.deviceId)
+                            val updated = base.copy(
+                                blockedPackages = codec.mergeBlockedPackages(
+                                    apps = codec.actualBlockedApps(base.blockedPackages),
+                                    domains = codec.blockedDomains(base.blockedPackages),
+                                    keywords = codec.blockedKeywords(base.blockedPackages),
+                                    devicePaused = pause,
+                                    tamperProtected = codec.isTamperProtected(base.blockedPackages)
+                                ),
+                                version = base.version + 1
+                            )
+                            val res = firestoreRepo.saveDevicePolicy(updated, familyId)
+                            if (res.isSuccess) {
+                                currentPolicy = updated
+                                android.widget.Toast.makeText(
+                                    context,
+                                    if (pause) "Child phone paused" else "Child phone resumed",
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            } else {
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "Failed updating pause state: ${res.exceptionOrNull()?.localizedMessage ?: "Try again"}",
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    }
+                },
+                onToggleTamperProtection = { enable ->
+                    if (activeDevice != null) {
+                        scope.launch {
+                            val codec = com.example.x_parentalcontrol.core.model.PolicyRuleCodec
+                            val base = policyDoc ?: currentPolicy ?: DevicePolicy(deviceId = activeDevice.deviceId)
+                            val updated = base.copy(
+                                blockedPackages = codec.mergeBlockedPackages(
+                                    apps = codec.actualBlockedApps(base.blockedPackages),
+                                    domains = codec.blockedDomains(base.blockedPackages),
+                                    keywords = codec.blockedKeywords(base.blockedPackages),
+                                    devicePaused = codec.isDevicePaused(base.blockedPackages),
+                                    tamperProtected = enable
+                                ),
+                                version = base.version + 1
+                            )
+                            val res = firestoreRepo.saveDevicePolicy(updated, familyId)
+                            if (res.isSuccess) {
+                                currentPolicy = updated
+                                android.widget.Toast.makeText(
+                                    context,
+                                    if (enable) "Anti-Tamper Lock enabled" else "Anti-Tamper Lock disabled",
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    }
+                },
+                onGrantBonusMinutes = { addMins ->
+                    if (activeDevice != null) {
+                        scope.launch {
+                            val codec = com.example.x_parentalcontrol.core.model.PolicyRuleCodec
+                            val base = policyDoc ?: currentPolicy ?: DevicePolicy(deviceId = activeDevice.deviceId)
+                            val newBonus = codec.todayBonusMinutes(base.perAppLimitsMinutes) + addMins
+                            val updated = base.copy(
+                                perAppLimitsMinutes = codec.mergePerAppLimits(
+                                    perAppLimits = base.perAppLimitsMinutes,
+                                    bonusMinutes = newBonus
+                                ),
+                                version = base.version + 1
+                            )
+                            val res = firestoreRepo.saveDevicePolicy(updated, familyId)
+                            if (res.isSuccess) {
+                                currentPolicy = updated
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "Granted +${addMins}m bonus time today (total +${newBonus}m)",
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    }
+                },
+                onToggleBlockDomain = { rawDomain ->
+                    if (activeDevice != null) {
+                        scope.launch {
+                            val codec = com.example.x_parentalcontrol.core.model.PolicyRuleCodec
+                            val domain = codec.normalizeDomain(rawDomain)
+                            if (domain.isBlank()) return@launch
+                            val base = policyDoc ?: currentPolicy ?: DevicePolicy(deviceId = activeDevice.deviceId)
+                            val existing = codec.blockedDomains(base.blockedPackages).toMutableList()
+                            val added = if (existing.contains(domain)) {
+                                existing.remove(domain)
+                                false
+                            } else {
+                                existing.add(domain)
+                                true
+                            }
+                            val updated = base.copy(
+                                blockedPackages = codec.mergeBlockedPackages(
+                                    apps = codec.actualBlockedApps(base.blockedPackages),
+                                    domains = existing,
+                                    keywords = codec.blockedKeywords(base.blockedPackages),
+                                    devicePaused = codec.isDevicePaused(base.blockedPackages),
+                                    tamperProtected = codec.isTamperProtected(base.blockedPackages)
+                                ),
+                                version = base.version + 1
+                            )
+                            val res = firestoreRepo.saveDevicePolicy(updated, familyId)
+                            if (res.isSuccess) {
+                                currentPolicy = updated
+                                android.widget.Toast.makeText(
+                                    context,
+                                    if (added) "Blocked $domain" else "Unblocked $domain",
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    }
+                },
+                onAddBlockedWebRule = { rawRule, isKeyword ->
+                    if (activeDevice != null) {
+                        scope.launch {
+                            val codec = com.example.x_parentalcontrol.core.model.PolicyRuleCodec
+                            val base = policyDoc ?: currentPolicy ?: DevicePolicy(deviceId = activeDevice.deviceId)
+                            val domains = codec.blockedDomains(base.blockedPackages).toMutableList()
+                            val keywords = codec.blockedKeywords(base.blockedPackages).toMutableList()
+                            if (isKeyword) {
+                                val kw = rawRule.trim().lowercase(java.util.Locale.US)
+                                if (kw.length >= 2 && !keywords.contains(kw)) keywords.add(kw)
+                            } else {
+                                val dom = codec.normalizeDomain(rawRule)
+                                if (dom.isNotBlank() && !domains.contains(dom)) domains.add(dom)
+                            }
+                            val updated = base.copy(
+                                blockedPackages = codec.mergeBlockedPackages(
+                                    apps = codec.actualBlockedApps(base.blockedPackages),
+                                    domains = domains,
+                                    keywords = keywords,
+                                    devicePaused = codec.isDevicePaused(base.blockedPackages),
+                                    tamperProtected = codec.isTamperProtected(base.blockedPackages)
+                                ),
+                                version = base.version + 1
+                            )
+                            val res = firestoreRepo.saveDevicePolicy(updated, familyId)
+                            if (res.isSuccess) {
+                                currentPolicy = updated
+                            }
+                        }
+                    }
+                },
+                onRemoveBlockedKeyword = { kw ->
+                    if (activeDevice != null) {
+                        scope.launch {
+                            val codec = com.example.x_parentalcontrol.core.model.PolicyRuleCodec
+                            val base = policyDoc ?: currentPolicy ?: DevicePolicy(deviceId = activeDevice.deviceId)
+                            val keywords = codec.blockedKeywords(base.blockedPackages)
+                                .filterNot { it.equals(kw, ignoreCase = true) }
+                            val updated = base.copy(
+                                blockedPackages = codec.mergeBlockedPackages(
+                                    apps = codec.actualBlockedApps(base.blockedPackages),
+                                    domains = codec.blockedDomains(base.blockedPackages),
+                                    keywords = keywords,
+                                    devicePaused = codec.isDevicePaused(base.blockedPackages),
+                                    tamperProtected = codec.isTamperProtected(base.blockedPackages)
+                                ),
+                                version = base.version + 1
+                            )
+                            val res = firestoreRepo.saveDevicePolicy(updated, familyId)
+                            if (res.isSuccess) {
+                                currentPolicy = updated
+                            }
+                        }
+                    }
+                },
+                summaryCounts = summaryCounts,
+                isCallsLoading = isCallsLoading,
+                isPhotosLoading = isPhotosLoading,
+                isWebLoading = isWebLoading,
+                isContactsLoading = isContactsLoading,
+                selectedBottomNav = selectedBottomNav,
+                onSelectedBottomNavChange = { selectedBottomNav = it },
+                activeOverlay = activeOverlay,
+                onActiveOverlayChange = { activeOverlay = it },
                 onSelectDevice = { device ->
                     selectedChildDevice = device
                     scope.launch {
@@ -447,15 +1030,19 @@ fun FamilyGuardAppNavHost(
                     scope.launch { prefsManager.setLastCheckedSocialTime(System.currentTimeMillis()) }
                 },
                 onMarkCallRead = {
+                    summaryCounts = summaryCounts.copy(unreadCallCount = 0)
                     scope.launch { prefsManager.setLastCheckedCallTime(System.currentTimeMillis()) }
                 },
                 onMarkPhotoRead = {
+                    summaryCounts = summaryCounts.copy(unreadPhotoCount = 0)
                     scope.launch { prefsManager.setLastCheckedPhotoTime(System.currentTimeMillis()) }
                 },
                 onMarkWebRead = {
+                    summaryCounts = summaryCounts.copy(unreadWebsiteCount = 0)
                     scope.launch { prefsManager.setLastCheckedWebTime(System.currentTimeMillis()) }
                 },
                 onMarkContactRead = {
+                    summaryCounts = summaryCounts.copy(unreadContactsCount = 0)
                     scope.launch { prefsManager.setLastCheckedContactTime(System.currentTimeMillis()) }
                 },
                 onOpenSmsLogs = {
@@ -477,6 +1064,7 @@ fun FamilyGuardAppNavHost(
                 onOpenCallLogs = {
                     if (activeDevice != null) {
                         selectedChildDevice = activeDevice
+                        summaryCounts = summaryCounts.copy(unreadCallCount = 0)
                         scope.launch { prefsManager.setLastCheckedCallTime(System.currentTimeMillis()) }
                     } else {
                         navController.navigate("add_device_qr")
@@ -485,6 +1073,7 @@ fun FamilyGuardAppNavHost(
                 onOpenPhotoGallery = {
                     if (activeDevice != null) {
                         selectedChildDevice = activeDevice
+                        summaryCounts = summaryCounts.copy(unreadPhotoCount = 0)
                         scope.launch { prefsManager.setLastCheckedPhotoTime(System.currentTimeMillis()) }
                     } else {
                         navController.navigate("add_device_qr")
@@ -493,6 +1082,7 @@ fun FamilyGuardAppNavHost(
                 onOpenContacts = {
                     if (activeDevice != null) {
                         selectedChildDevice = activeDevice
+                        summaryCounts = summaryCounts.copy(unreadContactsCount = 0)
                         scope.launch { prefsManager.setLastCheckedContactTime(System.currentTimeMillis()) }
                     } else {
                         navController.navigate("add_device_qr")
@@ -501,6 +1091,7 @@ fun FamilyGuardAppNavHost(
                 onOpenWebsiteLogs = {
                     if (activeDevice != null) {
                         selectedChildDevice = activeDevice
+                        summaryCounts = summaryCounts.copy(unreadWebsiteCount = 0)
                         scope.launch { prefsManager.setLastCheckedWebTime(System.currentTimeMillis()) }
                     } else {
                         navController.navigate("add_device_qr")
@@ -515,7 +1106,12 @@ fun FamilyGuardAppNavHost(
                 },
                 onSendCommand = { cmd ->
                     scope.launch {
-                        firestoreRepo.sendRemoteCommand(familyId, cmd)
+                        val res = firestoreRepo.sendRemoteCommand(familyId, cmd)
+                        res.onSuccess {
+                            commandFeedback = null
+                        }.onFailure { err ->
+                            commandFeedback = err.localizedMessage ?: "Command blocked by subscription quota or rules."
+                        }
                     }
                 },
                 onCheckApp = { appName ->
@@ -526,15 +1122,35 @@ fun FamilyGuardAppNavHost(
                 onOpenSettings = {
                     navController.navigate("parent_settings")
                 },
+                onOpenPairing = {
+                    navController.navigate("add_device_qr")
+                },
                 onRefresh = {
-                    // Refreshes dashboard state
+                    summaryRefreshTrigger++
                 }
+            )
+        }
+
+        composable("subscription") {
+            val devices by firestoreRepo.getFamilyDevicesFlow(familyId).collectAsState(initial = emptyList())
+            SubscriptionScreen(
+                family = currentFamily,
+                policy = effectivePolicy,
+                remotePlans = remotePlans,
+                devices = devices,
+                selectedDevice = selectedChildDevice,
+                onBack = { navController.popBackStack() }
             )
         }
 
         composable("call_logs") {
             selectedChildDevice?.let { device ->
-                val callLogs by firestoreRepo.getCallLogsFlow(familyId, device.deviceId).collectAsState(initial = emptyList())
+                val callLogs by firestoreRepo.getCallLogsFlow(
+                    familyId = familyId,
+                    deviceId = device.deviceId,
+                    limit = effectivePolicy.maxCallLogRecords.toLong(),
+                    retentionDays = effectivePolicy.historyRetentionDays
+                ).collectAsState(initial = emptyList())
 
                 com.example.x_parentalcontrol.parent.ui.CallLogsScreen(
                     callLogs = callLogs,
@@ -545,7 +1161,11 @@ fun FamilyGuardAppNavHost(
 
         composable("photo_gallery") {
             selectedChildDevice?.let { device ->
-                val photos by firestoreRepo.getPhotoLogsFlow(familyId, device.deviceId).collectAsState(initial = emptyList())
+                val photos by firestoreRepo.getPhotoLogsFlow(
+                    familyId = familyId,
+                    deviceId = device.deviceId,
+                    limit = effectivePolicy.maxPhotosPerDevice.toLong()
+                ).collectAsState(initial = emptyList())
 
                 com.example.x_parentalcontrol.parent.ui.PhotoGalleryScreen(
                     photos = photos,
@@ -567,7 +1187,12 @@ fun FamilyGuardAppNavHost(
 
         composable("website_logs") {
             selectedChildDevice?.let { device ->
-                val websiteLogs by firestoreRepo.getWebsiteLogsFlow(familyId, device.deviceId).collectAsState(initial = emptyList())
+                val websiteLogs by firestoreRepo.getWebsiteLogsFlow(
+                    familyId = familyId,
+                    deviceId = device.deviceId,
+                    limit = effectivePolicy.maxBrowserHistoryRecords.toLong(),
+                    retentionDays = effectivePolicy.historyRetentionDays
+                ).collectAsState(initial = emptyList())
 
                 com.example.x_parentalcontrol.parent.ui.WebsiteLogsScreen(
                     websiteLogs = websiteLogs,
@@ -579,13 +1204,24 @@ fun FamilyGuardAppNavHost(
         composable("remote_control") {
             selectedChildDevice?.let { device ->
                 val commands by firestoreRepo.getRemoteCommandsFlow(familyId, device.deviceId).collectAsState(initial = emptyList())
+                var remoteFeedback by remember(device.deviceId) { mutableStateOf<String?>(null) }
 
                 com.example.x_parentalcontrol.parent.ui.RemoteControlScreen(
                     device = device,
                     commandHistory = commands,
+                    family = currentFamily,
+                    policy = effectivePolicy,
+                    commandFeedback = remoteFeedback,
+                    onDismissFeedback = { remoteFeedback = null },
+                    onOpenSubscription = { navController.navigate("subscription") },
                     onSendCommand = { cmd ->
                         scope.launch {
-                            firestoreRepo.sendRemoteCommand(familyId, cmd)
+                            val res = firestoreRepo.sendRemoteCommand(familyId, cmd)
+                            res.onSuccess {
+                                remoteFeedback = null
+                            }.onFailure { err ->
+                                remoteFeedback = err.localizedMessage ?: "Command blocked by subscription quota or rules."
+                            }
                         }
                     },
                     onBack = { navController.popBackStack() }
@@ -594,42 +1230,61 @@ fun FamilyGuardAppNavHost(
         }
 
         composable("add_device_qr") {
+            val devices by firestoreRepo.getFamilyDevicesFlow(familyId).collectAsState(initial = emptyList())
             val pendingRequests by firestoreRepo.getPendingPairingRequestsForFamily(familyId).collectAsState(initial = emptyList())
+            var qrLimitMessage by remember { mutableStateOf<String?>(null) }
+            var isGeneratingInvite by remember { mutableStateOf(false) }
 
-            LaunchedEffect(Unit) {
-                if (activeInvitation == null) {
-                    val fId = familyId.ifBlank { "DEMO_FAMILY" }
-                    val pId = authRepo.currentUser?.uid ?: "LOCAL_PARENT"
-                    val invResult = firestoreRepo.createEnrollmentInvitation(fId, pId)
-                    invResult.onSuccess { activeInvitation = it }
-                        .onFailure {
-                            activeInvitation = EnrollmentInvitation(
-                                invitationId = java.util.UUID.randomUUID().toString().take(8).uppercase(),
-                                familyId = fId,
-                                createdByParentId = pId,
-                                expiresAt = System.currentTimeMillis() + (15 * 60 * 1000)
-                            )
-                        }
+            LaunchedEffect(familyId, devices.size, effectivePolicy.maxChildDevices) {
+                if (activeInvitation == null && familyId.isNotBlank() && devices.size < effectivePolicy.maxChildDevices) {
+                    val pId = authRepo.currentUser?.uid ?: return@LaunchedEffect
+                    isGeneratingInvite = true
+                    val invResult = firestoreRepo.createEnrollmentInvitation(familyId, pId)
+                    isGeneratingInvite = false
+                    invResult.onSuccess {
+                        activeInvitation = it
+                        qrLimitMessage = null
+                    }.onFailure { err ->
+                        qrLimitMessage = err.localizedMessage
+                    }
                 }
             }
 
             AddDeviceQrScreen(
                 invitation = activeInvitation,
                 pendingRequests = pendingRequests,
-                isLoading = activeInvitation == null,
+                isLoading = isGeneratingInvite,
+                currentDeviceCount = devices.size,
+                maxChildDevices = effectivePolicy.maxChildDevices,
+                planName = effectivePolicy.planName,
+                limitMessage = qrLimitMessage,
+                onOpenSubscription = { navController.navigate("subscription") },
                 onGenerateNewInvitation = {
                     scope.launch {
-                        val fId = familyId.ifBlank { "DEMO_FAMILY" }
-                        val pId = authRepo.currentUser?.uid ?: "LOCAL_PARENT"
-                        val invResult = firestoreRepo.createEnrollmentInvitation(fId, pId)
-                        invResult.onSuccess { activeInvitation = it }
+                        if (familyId.isNotBlank()) {
+                            val pId = authRepo.currentUser?.uid ?: return@launch
+                            isGeneratingInvite = true
+                            val invResult = firestoreRepo.createEnrollmentInvitation(familyId, pId)
+                            isGeneratingInvite = false
+                            invResult.onSuccess {
+                                activeInvitation = it
+                                qrLimitMessage = null
+                            }.onFailure { err ->
+                                qrLimitMessage = err.localizedMessage
+                            }
+                        }
                     }
                 },
                 onApproveRequest = { req ->
                     scope.launch {
-                        firestoreRepo.approvePairingRequest(req)
-                        navController.navigate("parent_dashboard") {
-                            popUpTo("parent_dashboard") { inclusive = true }
+                        val res = firestoreRepo.approvePairingRequest(req)
+                        res.onSuccess {
+                            qrLimitMessage = null
+                            navController.navigate("parent_dashboard") {
+                                popUpTo("parent_dashboard") { inclusive = true }
+                            }
+                        }.onFailure { err ->
+                            qrLimitMessage = err.localizedMessage
                         }
                     }
                 },
@@ -660,10 +1315,53 @@ fun FamilyGuardAppNavHost(
             }
         }
 
+        composable("nanny_ai") {
+            selectedChildDevice?.let { device ->
+                val policyDoc by firestoreRepo.getDevicePolicyFlow(familyId, device.deviceId).collectAsState(initial = currentPolicy)
+                val todayStr = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) }
+                val usageReport by firestoreRepo.getUsageReportFlow(familyId, device.deviceId, todayStr).collectAsState(initial = null)
+                val appInventory by firestoreRepo.getAppInventoryFlow(familyId, device.deviceId).collectAsState(initial = emptyList())
+                val recentMessages by firestoreRepo.getNotificationLogsFlow(
+                    familyId = familyId,
+                    deviceId = device.deviceId,
+                    limit = effectivePolicy.maxSocialNotificationRecords.toLong(),
+                    retentionDays = effectivePolicy.historyRetentionDays
+                ).collectAsState(initial = emptyList())
+                val websiteLogs by firestoreRepo.getWebsiteLogsFlow(
+                    familyId = familyId,
+                    deviceId = device.deviceId,
+                    limit = effectivePolicy.maxBrowserHistoryRecords.toLong(),
+                    retentionDays = effectivePolicy.historyRetentionDays
+                ).collectAsState(initial = emptyList())
+                val callLogs by firestoreRepo.getCallLogsFlow(
+                    familyId = familyId,
+                    deviceId = device.deviceId,
+                    limit = effectivePolicy.maxCallLogRecords.toLong(),
+                    retentionDays = effectivePolicy.historyRetentionDays
+                ).collectAsState(initial = emptyList())
+
+                com.example.x_parentalcontrol.parent.ui.NannyAiScreen(
+                    device = device,
+                    policy = policyDoc ?: currentPolicy,
+                    usageReport = usageReport,
+                    appInventory = appInventory,
+                    recentMessages = recentMessages,
+                    websiteLogs = websiteLogs,
+                    callLogs = callLogs,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+        }
+
         composable("notification_logs/{category}") { backStackEntry ->
             val category = backStackEntry.arguments?.getString("category") ?: "ALL"
             selectedChildDevice?.let { device ->
-                val notificationLogs by firestoreRepo.getNotificationLogsFlow(familyId, device.deviceId).collectAsState(initial = emptyList())
+                val notificationLogs by firestoreRepo.getNotificationLogsFlow(
+                    familyId = familyId,
+                    deviceId = device.deviceId,
+                    limit = effectivePolicy.maxSocialNotificationRecords.toLong(),
+                    retentionDays = effectivePolicy.historyRetentionDays
+                ).collectAsState(initial = emptyList())
                 val lastCheckedAppTimes by prefsManager.lastCheckedAppTimesFlow.collectAsState(initial = emptyMap())
 
                 NotificationLogsScreen(
@@ -684,16 +1382,29 @@ fun FamilyGuardAppNavHost(
             selectedChildDevice?.let { device ->
                 val appInventory by firestoreRepo.getAppInventoryFlow(familyId, device.deviceId).collectAsState(initial = emptyList())
                 val policyDoc by firestoreRepo.getDevicePolicyFlow(familyId, device.deviceId).collectAsState(initial = currentPolicy)
+                val effectiveBase = policyDoc ?: currentPolicy
 
                 AppBlockingScreen(
                     appInventory = appInventory,
-                    currentlyBlockedPackages = policyDoc?.blockedPackages ?: currentPolicy?.blockedPackages ?: emptyList(),
+                    currentlyBlockedPackages = effectiveBase?.blockedPackages ?: emptyList(),
                     onSaveBlockedPackages = { newBlocked ->
                         scope.launch {
-                            val updatedPolicy = (policyDoc ?: currentPolicy ?: DevicePolicy(deviceId = device.deviceId))
-                                .copy(blockedPackages = newBlocked, version = (policyDoc?.version ?: 0L) + 1)
-                            firestoreRepo.saveDevicePolicy(updatedPolicy)
-                            navController.popBackStack()
+                            val base = effectiveBase ?: DevicePolicy(deviceId = device.deviceId)
+                            val updatedPolicy = base.copy(
+                                blockedPackages = newBlocked,
+                                version = base.version + 1
+                            )
+                            val res = firestoreRepo.saveDevicePolicy(updatedPolicy, familyId)
+                            if (res.isSuccess) {
+                                currentPolicy = updatedPolicy
+                                navController.popBackStack()
+                            } else {
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "Failed saving app blocks: ${res.exceptionOrNull()?.localizedMessage ?: "Try again"}",
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            }
                         }
                     },
                     onBack = { navController.popBackStack() }
@@ -704,16 +1415,31 @@ fun FamilyGuardAppNavHost(
         composable("screen_time_limits") {
             selectedChildDevice?.let { device ->
                 val appInventory by firestoreRepo.getAppInventoryFlow(familyId, device.deviceId).collectAsState(initial = emptyList())
+                val policyDoc by firestoreRepo.getDevicePolicyFlow(familyId, device.deviceId).collectAsState(initial = currentPolicy)
+                val effectiveBase = policyDoc ?: currentPolicy
 
                 ScreenTimeLimitsScreen(
-                    currentPolicy = currentPolicy,
+                    currentPolicy = effectiveBase,
                     appInventory = appInventory,
                     onSaveLimits = { dailyLimit, perAppLimits ->
                         scope.launch {
-                            val updatedPolicy = (currentPolicy ?: DevicePolicy(deviceId = device.deviceId))
-                                .copy(dailyLimitMinutes = dailyLimit, perAppLimitsMinutes = perAppLimits, version = (currentPolicy?.version ?: 0L) + 1)
-                            firestoreRepo.saveDevicePolicy(updatedPolicy)
-                            navController.popBackStack()
+                            val base = effectiveBase ?: DevicePolicy(deviceId = device.deviceId)
+                            val updatedPolicy = base.copy(
+                                dailyLimitMinutes = dailyLimit,
+                                perAppLimitsMinutes = perAppLimits,
+                                version = base.version + 1
+                            )
+                            val res = firestoreRepo.saveDevicePolicy(updatedPolicy, familyId)
+                            if (res.isSuccess) {
+                                currentPolicy = updatedPolicy
+                                navController.popBackStack()
+                            } else {
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "Failed saving screen-time limits: ${res.exceptionOrNull()?.localizedMessage ?: "Try again"}",
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            }
                         }
                     },
                     onBack = { navController.popBackStack() }
@@ -723,14 +1449,30 @@ fun FamilyGuardAppNavHost(
 
         composable("bedtime_schedules") {
             selectedChildDevice?.let { device ->
+                val policyDoc by firestoreRepo.getDevicePolicyFlow(familyId, device.deviceId).collectAsState(initial = currentPolicy)
+                val effectiveBase = policyDoc ?: currentPolicy
+
                 BedtimeSchoolScheduleScreen(
-                    currentPolicy = currentPolicy,
+                    currentPolicy = effectiveBase,
                     onSaveSchedules = { bSchedule, sSchedule ->
                         scope.launch {
-                            val updatedPolicy = (currentPolicy ?: DevicePolicy(deviceId = device.deviceId))
-                                .copy(bedtimeSchedule = bSchedule, schoolTimeSchedule = sSchedule, version = (currentPolicy?.version ?: 0L) + 1)
-                            firestoreRepo.saveDevicePolicy(updatedPolicy)
-                            navController.popBackStack()
+                            val base = effectiveBase ?: DevicePolicy(deviceId = device.deviceId)
+                            val updatedPolicy = base.copy(
+                                bedtimeSchedule = bSchedule,
+                                schoolTimeSchedule = sSchedule,
+                                version = base.version + 1
+                            )
+                            val res = firestoreRepo.saveDevicePolicy(updatedPolicy, familyId)
+                            if (res.isSuccess) {
+                                currentPolicy = updatedPolicy
+                                navController.popBackStack()
+                            } else {
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "Failed saving schedules: ${res.exceptionOrNull()?.localizedMessage ?: "Try again"}",
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            }
                         }
                     },
                     onBack = { navController.popBackStack() }
@@ -739,13 +1481,92 @@ fun FamilyGuardAppNavHost(
         }
 
         composable("parent_settings") {
+            val context = LocalContext.current
             val devices by firestoreRepo.getFamilyDevicesFlow(familyId).collectAsState(initial = emptyList())
+            val settingsPruneInterval by prefsManager.pruneIntervalMinutesFlow
+                .collectAsState(initial = SubscriptionConfig.DEFAULT_FREE_PLAN.defaultSyncIntervalMinutes)
+            val lastPruneTimestamp by prefsManager.lastPruneTimestampFlow.collectAsState(initial = 0L)
+            var pruneStatusMessage by remember { mutableStateOf<String?>(null) }
 
             ParentSettingsScreen(
                 parentEmail = authRepo.currentUser?.email ?: "",
                 familyId = familyId,
+                family = currentFamily,
+                policy = effectivePolicy,
                 devices = devices,
                 selectedDevice = selectedChildDevice,
+                pruneIntervalMinutes = settingsPruneInterval,
+                lastPruneTimestamp = lastPruneTimestamp,
+                pruneStatusMessage = pruneStatusMessage,
+                onOpenSubscription = { navController.navigate("subscription") },
+                onPruneIntervalSelected = { selectedMinutes ->
+                    scope.launch {
+                        val sanitized = SubscriptionConfig.sanitizeSyncInterval(selectedMinutes, effectivePolicy)
+                        prefsManager.setPruneIntervalMinutes(sanitized)
+                        com.example.x_parentalcontrol.worker.LogPruningWorker.schedule(
+                            context = context,
+                            intervalMinutes = sanitized,
+                            replaceExisting = true
+                        )
+                        for (device in devices) {
+                            val cmd = com.example.x_parentalcontrol.core.model.RemoteCommand(
+                                commandId = java.util.UUID.randomUUID().toString(),
+                                deviceId = device.deviceId,
+                                action = "SET_PRUNE_INTERVAL",
+                                params = mapOf("intervalMinutes" to sanitized.toString()),
+                                status = "PENDING"
+                            )
+                            firestoreRepo.sendRemoteCommand(familyId, cmd)
+                        }
+                        pruneStatusMessage = "Schedule set to every ${
+                            com.example.x_parentalcontrol.worker.LogPruningWorker.formatIntervalLabel(sanitized)
+                        }."
+                    }
+                },
+                onPruneNow = {
+                    scope.launch {
+                        pruneStatusMessage = "Pruning old logs..."
+                        var deletedTotal = 0
+                        for (device in devices) {
+                            deletedTotal += firestoreRepo.pruneDeviceLogs(familyId, device.deviceId)
+                        }
+                        prefsManager.setLastPruneTimestamp(System.currentTimeMillis())
+                        pruneStatusMessage = if (deletedTotal > 0) {
+                            "Pruned $deletedTotal old log(s) across ${devices.size} device(s)."
+                        } else {
+                            "All devices are already within log limits."
+                        }
+                    }
+                },
+                installedVersionName = currentVersionName,
+                installedVersionCode = currentVersionCode,
+                latestReleaseConfig = activeReleaseConfig,
+                currentLanguageCode = appLanguageCode,
+                onChangeLanguage = { newLangCode ->
+                    scope.launch {
+                        prefsManager.setAppLanguage(newLangCode)
+                        com.example.x_parentalcontrol.core.language.LocaleHelper.wrap(context, newLangCode)
+                    }
+                },
+                onCheckOrInstallUpdate = {
+                    scope.launch {
+                        val fetched = firestoreRepo.getAppReleaseConfigOnce()
+                        if (fetched != null) {
+                            manualReleaseConfig = fetched
+                        }
+                        val target = fetched ?: activeReleaseConfig
+                        if (AppUpdateUrlHelper.isUpdateAvailable(target, currentVersionCode)) {
+                            updateUiState = UpdateUiState.Idle
+                            forceShowUpdateDialog = true
+                        } else {
+                            android.widget.Toast.makeText(
+                                context,
+                                "You're on the latest version (v$currentVersionName).",
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                },
                 onSelectDevice = { device ->
                     selectedChildDevice = device
                     scope.launch {
@@ -781,7 +1602,14 @@ fun FamilyGuardAppNavHost(
         composable("calculator") {
             com.example.x_parentalcontrol.child.ui.CalculatorScreen(
                 onUnlockSecretPin = {
-                    navController.navigate("child_status") {
+                    val target = when {
+                        savedRole == "PARENT" && isSignedInParent -> "parent_dashboard"
+                        savedRole == "PARENT" -> "parent_auth"
+                        savedRole == "CHILD" && savedDeviceId.isNotBlank() && savedFamilyId.isNotBlank() -> "child_status"
+                        savedRole == "CHILD" -> "child_welcome"
+                        else -> "role_selection"
+                    }
+                    navController.navigate(target) {
                         popUpTo("calculator") { inclusive = true }
                     }
                 }
@@ -790,34 +1618,102 @@ fun FamilyGuardAppNavHost(
 
         composable("child_welcome") {
             ChildWelcomeScreen(
-                onContinueToProvisioning = {
-                    navController.navigate("child_provisioning")
+                onContinueToPairing = {
+                    navController.navigate("child_pairing")
+                },
+                onSwitchMode = {
+                    scope.launch {
+                        prefsManager.setRole("")
+                        navController.navigate("role_selection") {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
                 }
             )
         }
 
         composable("child_provisioning") {
             val appContext = LocalContext.current
-            val hasSmsAccess = androidx.core.content.ContextCompat.checkSelfPermission(
-                appContext,
-                android.Manifest.permission.RECEIVE_SMS
-            ) == android.content.pm.PackageManager.PERMISSION_GRANTED &&
-            androidx.core.content.ContextCompat.checkSelfPermission(
-                appContext,
-                android.Manifest.permission.SEND_SMS
-            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            var provRefresh by remember { mutableIntStateOf(0) }
+
+            val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+            androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+                val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                    if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                        provRefresh++
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose {
+                    lifecycleOwner.lifecycle.removeObserver(observer)
+                }
+            }
+
+            val hasSmsAccess = remember(provRefresh) {
+                androidx.core.content.ContextCompat.checkSelfPermission(
+                    appContext,
+                    android.Manifest.permission.RECEIVE_SMS
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED &&
+                androidx.core.content.ContextCompat.checkSelfPermission(
+                    appContext,
+                    android.Manifest.permission.SEND_SMS
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            }
+            val hasLocationAccess = remember(provRefresh) {
+                androidx.core.content.ContextCompat.checkSelfPermission(
+                    appContext,
+                    android.Manifest.permission.ACCESS_FINE_LOCATION
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
+                androidx.core.content.ContextCompat.checkSelfPermission(
+                    appContext,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            }
+            val hasCameraAccess = remember(provRefresh) {
+                androidx.core.content.ContextCompat.checkSelfPermission(
+                    appContext,
+                    android.Manifest.permission.CAMERA
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            }
+            val hasOverlayAccess = remember(provRefresh) {
+                android.provider.Settings.canDrawOverlays(appContext)
+            }
+            val hasUsageAccess = remember(provRefresh) { usageStatsRepo.hasUsageAccess() }
+            val hasNotificationAccess = remember(provRefresh) {
+                FamilyGuardNotificationService.isNotificationListenerEnabled(appContext)
+            }
+            val hasAccessibilityAccess = remember(provRefresh) {
+                FamilyGuardAccessibilityService.isAccessibilityServiceEnabled(appContext)
+            }
+            val areAppNotificationsDisabled = remember(provRefresh) {
+                !androidx.core.app.NotificationManagerCompat.from(appContext).areNotificationsEnabled()
+            }
 
             val smsPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
                 contract = androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
-                onResult = { }
+                onResult = { provRefresh++ }
+            )
+
+            val locationPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                contract = androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+                onResult = { provRefresh++ }
+            )
+
+            val cameraPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+                onResult = { provRefresh++ }
             )
 
             ChildProvisioningScreen(
                 isDeviceOwner = deviceOwnerManager.isDeviceOwner(),
-                hasUsageAccess = usageStatsRepo.hasUsageAccess(),
-                hasNotificationAccess = FamilyGuardNotificationService.isNotificationListenerEnabled(appContext),
-                hasAccessibilityAccess = FamilyGuardAccessibilityService.isAccessibilityServiceEnabled(appContext),
+                hasUsageAccess = hasUsageAccess,
+                hasNotificationAccess = hasNotificationAccess,
+                hasAccessibilityAccess = hasAccessibilityAccess,
                 hasSmsAccess = hasSmsAccess,
+                hasLocationAccess = hasLocationAccess,
+                hasCameraAccess = hasCameraAccess,
+                hasOverlayAccess = hasOverlayAccess,
+                areAppNotificationsDisabled = areAppNotificationsDisabled,
                 onRequestUsageAccess = openUsageAccessSettings,
                 onRequestNotificationAccess = openNotificationAccessSettings,
                 onRequestAccessibilityAccess = openAccessibilitySettings,
@@ -830,6 +1726,19 @@ fun FamilyGuardAppNavHost(
                         )
                     )
                 },
+                onRequestLocationAccess = {
+                    locationPermissionLauncher.launch(
+                        arrayOf(
+                            android.Manifest.permission.ACCESS_FINE_LOCATION,
+                            android.Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                    )
+                },
+                onRequestCameraAccess = {
+                    cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
+                },
+                onRequestOverlayAccess = openOverlaySettings,
+                onRequestDisableAppNotifications = openAppNotificationSettings,
                 onContinueToPairing = {
                     navController.navigate("child_pairing")
                 }
@@ -840,6 +1749,13 @@ fun FamilyGuardAppNavHost(
             var pairingLoading by remember { mutableStateOf(false) }
             var pairingError by remember { mutableStateOf<String?>(null) }
             var pairingStatusText by remember { mutableStateOf<String?>(null) }
+            var pairingCollectorJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+
+            androidx.compose.runtime.DisposableEffect(Unit) {
+                onDispose {
+                    pairingCollectorJob?.cancel()
+                }
+            }
 
             ChildPairingScreen(
                 isLoading = pairingLoading,
@@ -847,8 +1763,17 @@ fun FamilyGuardAppNavHost(
                 pairingStatusText = pairingStatusText,
                 onSendPairingRequest = { code, dName, dModel ->
                     scope.launch {
+                        pairingCollectorJob?.cancel()
                         pairingLoading = true
                         pairingError = null
+                        val authResult = authRepo.ensureChildAnonymousAuth()
+                        if (authResult.isFailure) {
+                            pairingLoading = false
+                            val err = authResult.exceptionOrNull()
+                            pairingError = err?.localizedMessage
+                                ?: "Failed to authenticate child device. Ensure Anonymous Sign-In is enabled in Firebase Console."
+                            return@launch
+                        }
                         val childDeviceId = prefsManager.deviceIdFlow.first().ifBlank {
                             java.util.UUID.randomUUID().toString()
                         }
@@ -862,7 +1787,7 @@ fun FamilyGuardAppNavHost(
                         pairingLoading = false
                         result.onSuccess { req ->
                             pairingStatusText = "Pairing request sent! Waiting for parent approval..."
-                            scope.launch {
+                            pairingCollectorJob = scope.launch {
                                 firestoreRepo.getPairingRequestFlow(req.requestId).collect { updatedReq ->
                                     if (updatedReq?.status == "APPROVED") {
                                         prefsManager.setChildDeviceInfo(childDeviceId, dName, updatedReq.familyId)
@@ -870,8 +1795,9 @@ fun FamilyGuardAppNavHost(
                                         firestoreRepo.uploadAppInventory(updatedReq.familyId, childDeviceId, inventory)
 
                                         navController.navigate("child_status") {
-                                            popUpTo("child_welcome") { inclusive = true }
+                                            popUpTo(0) { inclusive = true }
                                         }
+                                        pairingCollectorJob?.cancel()
                                     }
                                 }
                             }
@@ -934,16 +1860,26 @@ fun FamilyGuardAppNavHost(
             var childDeviceId by remember { mutableStateOf("") }
             var childFamilyId by remember { mutableStateOf("") }
             var childDeviceName by remember { mutableStateOf("") }
+            var isChildAuthReady by remember { mutableStateOf(false) }
 
             LaunchedEffect(Unit) {
+                authRepo.ensureChildAnonymousAuth()
+                isChildAuthReady = true
                 childDeviceId = prefsManager.deviceIdFlow.first()
                 childFamilyId = prefsManager.familyIdFlow.first()
                 childDeviceName = prefsManager.deviceNameFlow.first()
             }
 
-            val currentChildPolicy by firestoreRepo.getDevicePolicyFlow(childFamilyId, childDeviceId).collectAsState(initial = null)
+            val currentChildPolicy by firestoreRepo.getDevicePolicyFlow(
+                if (isChildAuthReady) childFamilyId else "",
+                if (isChildAuthReady) childDeviceId else ""
+            ).collectAsState(initial = null)
             val todayStr = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) }
-            val usageReport by firestoreRepo.getUsageReportFlow(childFamilyId, childDeviceId, todayStr).collectAsState(initial = null)
+            val usageReport by firestoreRepo.getUsageReportFlow(
+                if (isChildAuthReady) childFamilyId else "",
+                if (isChildAuthReady) childDeviceId else "",
+                todayStr
+            ).collectAsState(initial = null)
 
             val photoRepo = remember { com.example.x_parentalcontrol.core.device.PhotoRepository(context) }
             val hasPhotoAccess = remember(refreshTrigger) { photoRepo.hasPhotoPermission() }
@@ -953,9 +1889,62 @@ fun FamilyGuardAppNavHost(
 
             val audioRecorder = remember { com.example.x_parentalcontrol.core.device.RemoteAudioRecorder(context) }
             val hasMicAccess = remember(refreshTrigger) { audioRecorder.hasRecordPermission() }
+            val hasLocationAccess = remember(refreshTrigger) {
+                androidx.core.content.ContextCompat.checkSelfPermission(
+                    context,
+                    android.Manifest.permission.ACCESS_FINE_LOCATION
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
+                androidx.core.content.ContextCompat.checkSelfPermission(
+                    context,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            }
+            val hasCameraAccess = remember(refreshTrigger) {
+                androidx.core.content.ContextCompat.checkSelfPermission(
+                    context,
+                    android.Manifest.permission.CAMERA
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            }
+            val hasOverlayAccess = remember(refreshTrigger) {
+                android.provider.Settings.canDrawOverlays(context)
+            }
 
             val hasNotificationAccess = remember(refreshTrigger) { FamilyGuardNotificationService.isNotificationListenerEnabled(context) }
             val hasAccessibilityAccess = remember(refreshTrigger) { FamilyGuardAccessibilityService.isAccessibilityServiceEnabled(context) }
+            val areAppNotificationsDisabled = remember(refreshTrigger) {
+                !androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
+            }
+
+            val isChildDeviceValid by firestoreRepo.observeChildDeviceExistsFlow(
+                if (isChildAuthReady) childFamilyId else "",
+                if (isChildAuthReady) childDeviceId else ""
+            ).collectAsState(initial = true)
+
+            LaunchedEffect(isChildAuthReady, childFamilyId, childDeviceId, isChildDeviceValid) {
+                val currentUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                if (isChildAuthReady &&
+                    childFamilyId.isNotBlank() &&
+                    childDeviceId.isNotBlank() &&
+                    !isChildDeviceValid &&
+                    currentUser?.isAnonymous == true
+                ) {
+                    if (deviceOwnerManager.isDeviceOwner()) {
+                        val toUnsuspend = (prefsManager.lastSuspendedPackagesFlow.first() + prefsManager.blockedPackagesFlow.first()).toList()
+                        if (toUnsuspend.isNotEmpty()) {
+                            deviceOwnerManager.unsuspendApplications(toUnsuspend)
+                        }
+                    }
+                    prefsManager.clearChildPairing()
+                    android.widget.Toast.makeText(
+                        context,
+                        "This device was unlinked by the parent.",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                    navController.navigate("child_welcome") {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
+            }
 
             val photoPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
                 contract = androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
@@ -972,14 +1961,29 @@ fun FamilyGuardAppNavHost(
                 onResult = { refreshTrigger++ }
             )
 
-            LaunchedEffect(hasPhotoAccess, childFamilyId, childDeviceId) {
-                if (hasPhotoAccess && childFamilyId.isNotBlank() && childDeviceId.isNotBlank()) {
+            val locationPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                contract = androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+                onResult = { refreshTrigger++ }
+            )
+
+            val cameraPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+                onResult = { refreshTrigger++ }
+            )
+
+            LaunchedEffect(isChildAuthReady, hasPhotoAccess, childFamilyId, childDeviceId) {
+                if (isChildAuthReady && hasPhotoAccess && childFamilyId.isNotBlank() && childDeviceId.isNotBlank()) {
                     scope.launch(kotlinx.coroutines.Dispatchers.IO) {
                         try {
-                            val photos = photoRepo.fetchLatestPhotos(10)
+                            val photos = photoRepo.fetchLatestPhotos(10).sortedBy { it.timestamp }
                             for (p in photos) {
-                                val fullPhoto = p.copy(deviceId = childDeviceId)
-                                firestoreRepo.uploadPhotoLog(childFamilyId, fullPhoto)
+                                if (AppLockService.uploadedPhotoIds.add(p.photoId)) {
+                                    val fullPhoto = p.copy(deviceId = childDeviceId)
+                                    val uploadRes = firestoreRepo.uploadPhotoLog(childFamilyId, fullPhoto)
+                                    if (uploadRes.isFailure) {
+                                        AppLockService.uploadedPhotoIds.remove(p.photoId)
+                                    }
+                                }
                             }
                         } catch (e: Exception) {
                             // Media sync fallback
@@ -988,8 +1992,8 @@ fun FamilyGuardAppNavHost(
                 }
             }
 
-            LaunchedEffect(hasContactAccess, childFamilyId, childDeviceId) {
-                if (hasContactAccess && childFamilyId.isNotBlank() && childDeviceId.isNotBlank()) {
+            LaunchedEffect(isChildAuthReady, hasContactAccess, childFamilyId, childDeviceId) {
+                if (isChildAuthReady && hasContactAccess && childFamilyId.isNotBlank() && childDeviceId.isNotBlank()) {
                     scope.launch(kotlinx.coroutines.Dispatchers.IO) {
                         try {
                             val contacts = contactRepo.fetchDeviceContacts(200)
@@ -1014,6 +2018,10 @@ fun FamilyGuardAppNavHost(
                 hasPhotoAccess = hasPhotoAccess,
                 hasContactAccess = hasContactAccess,
                 hasMicAccess = hasMicAccess,
+                hasLocationAccess = hasLocationAccess,
+                hasCameraAccess = hasCameraAccess,
+                hasOverlayAccess = hasOverlayAccess,
+                areAppNotificationsDisabled = areAppNotificationsDisabled,
                 isIgnoringBatteryOpt = isIgnoringBatteryOpt,
                 currentPolicy = currentChildPolicy,
                 usageReport = usageReport,
@@ -1030,16 +2038,32 @@ fun FamilyGuardAppNavHost(
                     )
                 },
                 onRequestCallAccess = {
-                    callPermissionLauncher.launch(
-                        arrayOf(
-                            android.Manifest.permission.READ_CALL_LOG,
-                            android.Manifest.permission.READ_PHONE_STATE
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                        callPermissionLauncher.launch(
+                            arrayOf(
+                                android.Manifest.permission.READ_CALL_LOG,
+                                android.Manifest.permission.READ_PHONE_STATE,
+                                android.Manifest.permission.READ_MEDIA_AUDIO
+                            )
                         )
-                    )
+                    } else {
+                        callPermissionLauncher.launch(
+                            arrayOf(
+                                android.Manifest.permission.READ_CALL_LOG,
+                                android.Manifest.permission.READ_PHONE_STATE,
+                                android.Manifest.permission.READ_EXTERNAL_STORAGE
+                            )
+                        )
+                    }
                 },
                 onRequestPhotoAccess = {
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                        photoPermissionLauncher.launch(arrayOf(android.Manifest.permission.READ_MEDIA_IMAGES))
+                        photoPermissionLauncher.launch(
+                            arrayOf(
+                                android.Manifest.permission.READ_MEDIA_IMAGES,
+                                android.Manifest.permission.READ_MEDIA_AUDIO
+                            )
+                        )
                     } else {
                         photoPermissionLauncher.launch(arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE))
                     }
@@ -1050,6 +2074,19 @@ fun FamilyGuardAppNavHost(
                 onRequestMicAccess = {
                     micPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
                 },
+                onRequestLocationAccess = {
+                    locationPermissionLauncher.launch(
+                        arrayOf(
+                            android.Manifest.permission.ACCESS_FINE_LOCATION,
+                            android.Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                    )
+                },
+                onRequestCameraAccess = {
+                    cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
+                },
+                onRequestOverlayAccess = openOverlaySettings,
+                onRequestDisableAppNotifications = openAppNotificationSettings,
                 onRequestDisableBatteryOpt = openDisableBatteryOptSettings,
                 onToggleCamouflage = { hide ->
                     val executor = com.example.x_parentalcontrol.core.device.RemoteCommandExecutor(context)
@@ -1058,5 +2095,39 @@ fun FamilyGuardAppNavHost(
                 onEmergencyCall = openEmergencyDialer
             )
         }
+    }
+
+    val shouldShowUpdateDialog = !isStealthCalculatorActive &&
+        activeReleaseConfig != null &&
+        isUpdateAvailable &&
+        (isUpdateMandatory || forceShowUpdateDialog || dismissedVersionCode != activeReleaseConfig.latestVersionCode)
+
+    if (shouldShowUpdateDialog) {
+        val cfg = activeReleaseConfig
+        AppUpdateDialog(
+            config = cfg,
+            currentVersionName = currentVersionName,
+            currentVersionCode = currentVersionCode,
+            isMandatory = isUpdateMandatory,
+            updateState = updateUiState,
+            onStartUpdate = { startApkDownloadAndInstall(cfg) },
+            onGrantInstallPermission = { AppUpdateManager.openUnknownAppSourcesSettings(context) },
+            onRetryInstall = {
+                val apkFile = (updateUiState as? UpdateUiState.ReadyOrInstalling)?.apkFile
+                if (apkFile != null) {
+                    attemptLaunchInstaller(apkFile, cfg.apkUrl)
+                } else {
+                    startApkDownloadAndInstall(cfg)
+                }
+            },
+            onOpenInBrowser = { url -> AppUpdateManager.openUrlInBrowser(context, url) },
+            onDismiss = {
+                if (!isUpdateMandatory) {
+                    dismissedVersionCode = cfg.latestVersionCode
+                    forceShowUpdateDialog = false
+                    updateUiState = UpdateUiState.Idle
+                }
+            }
+        )
     }
 }

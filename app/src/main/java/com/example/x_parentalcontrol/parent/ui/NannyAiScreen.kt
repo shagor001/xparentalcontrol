@@ -1,6 +1,8 @@
 package com.example.x_parentalcontrol.parent.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,23 +11,26 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -44,23 +49,33 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.x_parentalcontrol.core.model.AppInventoryItem
+import com.example.x_parentalcontrol.core.model.CallLogItem
 import com.example.x_parentalcontrol.core.model.ChildDevice
+import com.example.x_parentalcontrol.core.model.DevicePolicy
+import com.example.x_parentalcontrol.core.model.NotificationLogItem
+import com.example.x_parentalcontrol.core.model.PolicyRuleCodec
 import com.example.x_parentalcontrol.core.model.UsageReport
+import com.example.x_parentalcontrol.core.model.WebsiteLogItem
+import com.example.x_parentalcontrol.parent.ui.components.DailyUsage
 import com.example.x_parentalcontrol.parent.ui.components.WeeklyScreenTimeBarChart
-import com.example.x_parentalcontrol.ui.theme.RefBackground
-import com.example.x_parentalcontrol.ui.theme.RefCardBackground
-import com.example.x_parentalcontrol.ui.theme.RefCardBorder
-import com.example.x_parentalcontrol.ui.theme.RefNeonCyan
-import com.example.x_parentalcontrol.ui.theme.RefNeonGreen
-import com.example.x_parentalcontrol.ui.theme.RefNeonPurple
-import com.example.x_parentalcontrol.ui.theme.RefTextPrimary
-import com.example.x_parentalcontrol.ui.theme.RefTextSecondary
+import com.example.x_parentalcontrol.ui.theme.CardBorder
+import com.example.x_parentalcontrol.ui.theme.DarkBackground
+import com.example.x_parentalcontrol.ui.theme.DarkCardBackground
+import com.example.x_parentalcontrol.ui.theme.PrimaryAccent
+import com.example.x_parentalcontrol.ui.theme.SecondaryAccent
+import com.example.x_parentalcontrol.ui.theme.SuccessGreen
+import com.example.x_parentalcontrol.ui.theme.TextPrimary
+import com.example.x_parentalcontrol.ui.theme.TextSecondary
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 data class ChatMessage(
     val id: String,
     val text: String,
     val isUser: Boolean,
-    val timestamp: String = "2:18 PM",
+    val timestamp: String = "",
     val showChart: Boolean = false
 )
 
@@ -68,31 +83,85 @@ data class ChatMessage(
 @Composable
 fun NannyAiScreen(
     device: ChildDevice?,
+    policy: DevicePolicy? = null,
     usageReport: UsageReport?,
+    appInventory: List<AppInventoryItem> = emptyList(),
+    recentMessages: List<NotificationLogItem> = emptyList(),
+    websiteLogs: List<WebsiteLogItem> = emptyList(),
+    callLogs: List<CallLogItem> = emptyList(),
     onBack: () -> Unit
 ) {
     var userPrompt by remember { mutableStateOf("") }
-    val messages = remember {
-        mutableStateListOf(
-            ChatMessage("1", "How much time is my child spending on social apps?", isUser = true, timestamp = "2:18 PM"),
-            ChatMessage("2", "She's spent approx 2 to 3 hours on social media apps today (YouTube & WhatsApp).", isUser = false, timestamp = "2:18 PM", showChart = true),
-            ChatMessage("3", "What time should I set a limit for a child's phone use?", isUser = true, timestamp = "2:20 PM"),
-            ChatMessage("4", "✨ AI Recommendation: A daily screen time limit of 2 hours with Bedtime Schedule active from 9:00 PM to 7:00 AM helps build healthy digital habits.", isUser = false, timestamp = "2:20 PM")
+    val childName = device?.deviceName?.ifBlank { "Child Device" } ?: "Child Device"
+    val nowTimeStr = remember {
+        SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date())
+    }
+
+    val chartData = remember(usageReport, appInventory) {
+        val topEntries = (usageReport?.appUsageMinutes ?: emptyMap())
+            .entries
+            .sortedByDescending { it.value }
+            .take(5)
+        if (topEntries.isNotEmpty()) {
+            val totalMins = usageReport?.totalForegroundMinutes ?: topEntries.sumOf { it.value }
+            val appNameByPkg = appInventory.associate { it.packageName to it.appName }
+            val bars = topEntries.mapIndexed { idx, (pkg, mins) ->
+                val rawName = appNameByPkg[pkg] ?: pkg.substringAfterLast('.')
+                val shortLabel = rawName.take(6)
+                DailyUsage(dayLabel = shortLabel, minutes = mins, isToday = idx == 0)
+            }.toMutableList()
+            bars.add(DailyUsage(dayLabel = "Total", minutes = totalMins, isToday = true))
+            bars
+        } else {
+            val todayTotal = usageReport?.totalForegroundMinutes ?: 0
+            listOf(DailyUsage(dayLabel = "Today", minutes = todayTotal, isToday = true))
+        }
+    }
+
+    val initialSummary = remember(device, policy, usageReport, appInventory, recentMessages, websiteLogs, callLogs) {
+        buildLiveSummaryText(
+            childName = childName,
+            device = device,
+            policy = policy,
+            usageReport = usageReport,
+            appInventory = appInventory,
+            recentMessages = recentMessages,
+            websiteLogs = websiteLogs,
+            callLogs = callLogs
         )
     }
 
+    val messages = remember(device?.deviceId) {
+        mutableStateListOf(
+            ChatMessage(
+                id = "intro",
+                text = initialSummary,
+                isUser = false,
+                timestamp = nowTimeStr,
+                showChart = true
+            )
+        )
+    }
+
+    val quickPrompts = listOf(
+        "Top used apps today",
+        "Check websites & safety",
+        "Recommend limits",
+        "Battery & protection status"
+    )
+
     Scaffold(
-        containerColor = RefBackground,
+        containerColor = DarkBackground,
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = RefBackground,
-                    titleContentColor = RefTextPrimary
+                    containerColor = DarkBackground,
+                    titleContentColor = TextPrimary
                 ),
-                title = { Text("🤖 NannyAI Assistant", fontWeight = FontWeight.Bold) },
+                title = { Text("NannyAI Insights (On-Device)", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = RefTextPrimary)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
                     }
                 }
             )
@@ -101,9 +170,42 @@ fun NannyAiScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(RefBackground)
-                    .padding(16.dp)
+                    .background(DarkBackground)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    quickPrompts.forEach { suggestion ->
+                        AssistChip(
+                            onClick = {
+                                val t = SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date())
+                                messages.add(ChatMessage("u_${System.currentTimeMillis()}", suggestion, isUser = true, timestamp = t))
+                                val reply = generateNannyAiResponse(
+                                    prompt = suggestion,
+                                    childName = childName,
+                                    device = device,
+                                    policy = policy,
+                                    usageReport = usageReport,
+                                    appInventory = appInventory,
+                                    recentMessages = recentMessages,
+                                    websiteLogs = websiteLogs,
+                                    callLogs = callLogs
+                                )
+                                messages.add(ChatMessage("a_${System.currentTimeMillis() + 1}", reply, isUser = false, timestamp = t))
+                            },
+                            label = { Text(suggestion, fontSize = 11.sp, color = TextPrimary) },
+                            colors = AssistChipDefaults.assistChipColors(containerColor = DarkCardBackground),
+                            border = BorderStroke(1.dp, CardBorder)
+                        )
+                    }
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -111,16 +213,16 @@ fun NannyAiScreen(
                     OutlinedTextField(
                         value = userPrompt,
                         onValueChange = { userPrompt = it },
-                        placeholder = { Text("Ask NannyAI anything...", color = RefTextSecondary) },
+                        placeholder = { Text("Ask about $childName's activity...", color = TextSecondary) },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(24.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = RefNeonCyan,
-                            unfocusedBorderColor = RefCardBorder,
-                            focusedContainerColor = RefCardBackground,
-                            unfocusedContainerColor = RefCardBackground,
-                            focusedTextColor = RefTextPrimary,
-                            unfocusedTextColor = RefTextPrimary
+                            focusedBorderColor = SecondaryAccent,
+                            unfocusedBorderColor = CardBorder,
+                            focusedContainerColor = DarkCardBackground,
+                            unfocusedContainerColor = DarkCardBackground,
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary
                         ),
                         singleLine = true
                     )
@@ -130,17 +232,28 @@ fun NannyAiScreen(
                     IconButton(
                         onClick = {
                             if (userPrompt.isNotBlank()) {
-                                val prompt = userPrompt
-                                messages.add(ChatMessage("${System.currentTimeMillis()}", prompt, isUser = true))
+                                val prompt = userPrompt.trim()
+                                val t = SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date())
+                                messages.add(ChatMessage("u_${System.currentTimeMillis()}", prompt, isUser = true, timestamp = t))
                                 userPrompt = ""
 
-                                val aiResponse = generateNannyAiResponse(prompt, usageReport)
-                                messages.add(ChatMessage("${System.currentTimeMillis() + 1}", aiResponse, isUser = false))
+                                val aiResponse = generateNannyAiResponse(
+                                    prompt = prompt,
+                                    childName = childName,
+                                    device = device,
+                                    policy = policy,
+                                    usageReport = usageReport,
+                                    appInventory = appInventory,
+                                    recentMessages = recentMessages,
+                                    websiteLogs = websiteLogs,
+                                    callLogs = callLogs
+                                )
+                                messages.add(ChatMessage("a_${System.currentTimeMillis() + 1}", aiResponse, isUser = false, timestamp = t))
                             }
                         },
                         modifier = Modifier
                             .size(48.dp)
-                            .background(RefNeonGreen, shape = CircleShape)
+                            .background(SuccessGreen, shape = CircleShape)
                     ) {
                         Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send", tint = Color.White)
                     }
@@ -159,7 +272,7 @@ fun NannyAiScreen(
                 if (msg.isUser) {
                     UserChatBubble(msg = msg)
                 } else {
-                    AiChatBubble(msg = msg)
+                    AiChatBubble(msg = msg, chartData = chartData)
                 }
             }
         }
@@ -174,19 +287,26 @@ fun UserChatBubble(msg: ChatMessage) {
     ) {
         Card(
             shape = RoundedCornerShape(topStart = 18.dp, topEnd = 4.dp, bottomStart = 18.dp, bottomEnd = 18.dp),
-            colors = CardDefaults.cardColors(containerColor = RefNeonPurple.copy(alpha = 0.8f))
+            colors = CardDefaults.cardColors(containerColor = PrimaryAccent)
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
                 Text(text = msg.text, fontSize = 14.sp, color = Color.White)
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(text = msg.timestamp, fontSize = 10.sp, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.align(Alignment.End))
+                if (msg.timestamp.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = msg.timestamp,
+                        fontSize = 10.sp,
+                        color = Color.White.copy(alpha = 0.75f),
+                        modifier = Modifier.align(Alignment.End)
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-fun AiChatBubble(msg: ChatMessage) {
+fun AiChatBubble(msg: ChatMessage, chartData: List<DailyUsage>) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Start
@@ -194,10 +314,10 @@ fun AiChatBubble(msg: ChatMessage) {
         Box(
             modifier = Modifier
                 .size(32.dp)
-                .background(RefNeonCyan.copy(alpha = 0.2f), shape = CircleShape),
+                .background(SecondaryAccent.copy(alpha = 0.2f), shape = CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = RefNeonCyan, modifier = Modifier.size(18.dp))
+            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = SecondaryAccent, modifier = Modifier.size(18.dp))
         }
 
         Spacer(modifier = Modifier.width(10.dp))
@@ -205,40 +325,135 @@ fun AiChatBubble(msg: ChatMessage) {
         Column(modifier = Modifier.weight(1f)) {
             Card(
                 shape = RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp),
-                colors = CardDefaults.cardColors(containerColor = RefCardBackground),
-                border = androidx.compose.foundation.BorderStroke(1.dp, RefCardBorder)
+                colors = CardDefaults.cardColors(containerColor = DarkCardBackground),
+                border = BorderStroke(1.dp, CardBorder)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text(text = msg.text, fontSize = 14.sp, color = RefTextPrimary)
+                    Text(text = msg.text, fontSize = 14.sp, color = TextPrimary, lineHeight = 20.sp)
 
                     if (msg.showChart) {
                         Spacer(modifier = Modifier.height(12.dp))
-                        WeeklyScreenTimeBarChart(modifier = Modifier.fillMaxWidth())
+                        WeeklyScreenTimeBarChart(
+                            weeklyData = chartData,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(text = msg.timestamp, fontSize = 10.sp, color = RefTextSecondary, modifier = Modifier.align(Alignment.End))
+                    if (msg.timestamp.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = msg.timestamp,
+                            fontSize = 10.sp,
+                            color = TextSecondary,
+                            modifier = Modifier.align(Alignment.End)
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-private fun generateNannyAiResponse(prompt: String, usageReport: UsageReport?): String {
-    val lower = prompt.lowercase()
-    val usedMins = usageReport?.totalForegroundMinutes ?: 105
+private fun formatMinutes(mins: Int): String = "${mins / 60}h ${mins % 60}m"
+
+private fun buildLiveSummaryText(
+    childName: String,
+    device: ChildDevice?,
+    policy: DevicePolicy?,
+    usageReport: UsageReport?,
+    appInventory: List<AppInventoryItem>,
+    recentMessages: List<NotificationLogItem>,
+    websiteLogs: List<WebsiteLogItem>,
+    callLogs: List<CallLogItem>
+): String {
+    val usedMins = usageReport?.totalForegroundMinutes ?: 0
+    val effectiveLimit = PolicyRuleCodec.effectiveDailyLimitMinutes(policy)
+    val appNameByPkg = appInventory.associate { it.packageName to it.appName }
+    val topApp = (usageReport?.appUsageMinutes ?: emptyMap())
+        .entries
+        .maxByOrNull { it.value }
+        ?.let { (pkg, m) -> "${appNameByPkg[pkg] ?: pkg.substringAfterLast('.')} (${formatMinutes(m)})" }
+
+    val limitNote = if (effectiveLimit > 0) {
+        "Daily limit is ${formatMinutes(effectiveLimit)} (${((usedMins * 100f) / effectiveLimit).toInt().coerceAtMost(100)}% used)."
+    } else {
+        "Daily limit is currently Unlimited."
+    }
+
+    val topLine = if (topApp != null) "Top app today: $topApp." else "No app usage breakdown synced yet today."
+    return "Live Summary for $childName:\n• Screen time today: ${formatMinutes(usedMins)}. $limitNote\n• $topLine\n• Logged activity: ${recentMessages.size} message(s), ${websiteLogs.size} website(s), ${callLogs.size} call(s)."
+}
+
+private fun generateNannyAiResponse(
+    prompt: String,
+    childName: String,
+    device: ChildDevice?,
+    policy: DevicePolicy?,
+    usageReport: UsageReport?,
+    appInventory: List<AppInventoryItem>,
+    recentMessages: List<NotificationLogItem>,
+    websiteLogs: List<WebsiteLogItem>,
+    callLogs: List<CallLogItem>
+): String {
+    val lower = prompt.lowercase(Locale.US)
+    val usedMins = usageReport?.totalForegroundMinutes ?: 0
+    val appNameByPkg = appInventory.associate { it.packageName to it.appName }
+    val topApps = (usageReport?.appUsageMinutes ?: emptyMap())
+        .entries
+        .sortedByDescending { it.value }
+        .take(3)
+        .map { (pkg, mins) -> "${appNameByPkg[pkg] ?: pkg.substringAfterLast('.')} (${formatMinutes(mins)})" }
+
     return when {
-        lower.contains("social") || lower.contains("instagram") || lower.contains("whatsapp") -> {
-            "She has spent approximately ${usedMins / 60}h ${usedMins % 60}m on phone activities today."
+        lower.contains("top") || lower.contains("app") || lower.contains("social") || lower.contains("screen") -> {
+            if (topApps.isEmpty()) {
+                "$childName has ${formatMinutes(usedMins)} total screen time today. No individual app stats are available yet—make sure Usage Access is enabled on the child phone."
+            } else {
+                "Top apps on $childName today:\n• " + topApps.joinToString("\n• ") +
+                    "\nTotal today: ${formatMinutes(usedMins)}."
+            }
         }
-        lower.contains("limit") || lower.contains("time") -> {
-            "✨ Recommendation: Setting a 2-hour daily screen time limit is optimal for healthy habits."
+        lower.contains("web") || lower.contains("site") || lower.contains("safe") -> {
+            val domains = websiteLogs.groupBy { it.domain.ifBlank { "unknown" } }
+                .entries.sortedByDescending { it.value.size }.take(3)
+                .joinToString(", ") { "${it.key} (${it.value.size}x)" }
+            val blockedDomains = PolicyRuleCodec.blockedDomains(policy?.blockedPackages ?: emptyList())
+            val blockedKws = PolicyRuleCodec.blockedKeywords(policy?.blockedPackages ?: emptyList())
+            val historyLine = if (domains.isBlank()) "No browser visits recorded in the loaded log." else "Top visited domains: $domains."
+            "$historyLine\nActive Safe Browsing rules: ${blockedDomains.size} blocked domain(s), ${blockedKws.size} keyword filter(s). You can block any site directly inside Visited Websites."
         }
-        lower.contains("bedtime") || lower.contains("sleep") || lower.contains("night") -> {
-            "✨ Bedtime Recommendation: Enable Bedtime Schedule from 9:00 PM to 7:00 AM to restrict night phone use."
+        lower.contains("limit") || lower.contains("recommend") || lower.contains("bedtime") || lower.contains("time") -> {
+            val effectiveLimit = PolicyRuleCodec.effectiveDailyLimitMinutes(policy)
+            val bedtimeOn = policy?.bedtimeSchedule?.enabled == true
+            val tamperOn = PolicyRuleCodec.isTamperProtected(policy?.blockedPackages ?: emptyList())
+            val recs = mutableListOf<String>()
+            if (effectiveLimit <= 0 || effectiveLimit > 240) {
+                recs.add("Consider capping daily screen time around 2h–3h (currently ${if (effectiveLimit > 0) formatMinutes(effectiveLimit) else "Unlimited"}). ")
+            } else {
+                recs.add("Daily limit is well-configured at ${formatMinutes(effectiveLimit)} (${formatMinutes(usedMins)} used today).")
+            }
+            if (!bedtimeOn) recs.add("Enable Bedtime Schedule (e.g. 9:00 PM–7:00 AM) to stop late-night browsing.")
+            if (!tamperOn) recs.add("Turn on Anti-Tamper Lock on the dashboard so settings/uninstall pages are guarded.")
+            recs.joinToString("\n• ", prefix = "Recommendations for $childName:\n• ")
+        }
+        lower.contains("battery") || lower.contains("status") || lower.contains("protect") -> {
+            val battery = device?.batteryLevel ?: 0
+            val mode = if (device?.isDeviceOwner == true) "Device Owner" else "Accessibility + Overlay"
+            val paused = PolicyRuleCodec.isDevicePaused(policy?.blockedPackages ?: emptyList())
+            val tamper = PolicyRuleCodec.isTamperProtected(policy?.blockedPackages ?: emptyList())
+            "$childName status:\n• Battery: $battery%\n• Protection mode: $mode\n• Usage Access: ${device?.hasUsageAccess == true}, Location: ${device?.hasLocationAccess == true}\n• Phone Paused: $paused, Anti-Tamper Lock: $tamper."
         }
         else -> {
-            "✨ NannyAI Insight: Total screen time recorded today is ${usedMins / 60}h ${usedMins % 60}m. All protection services are active."
+            buildLiveSummaryText(
+                childName = childName,
+                device = device,
+                policy = policy,
+                usageReport = usageReport,
+                appInventory = appInventory,
+                recentMessages = recentMessages,
+                websiteLogs = websiteLogs,
+                callLogs = callLogs
+            )
         }
     }
 }

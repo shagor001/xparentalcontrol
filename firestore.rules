@@ -1,8 +1,750 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isNonAnonymous() {
+      return isAuthenticated() &&
+             request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isAdmin() {
+      return isNonAnonymous() && request.auth.token.get('admin', false) == true;
+    }
+
+    function isFamilyOwner(familyId) {
+      return isNonAnonymous() &&
+             exists(/databases/$(database)/documents/families/$(familyId)) &&
+             (get(/databases/$(database)/documents/families/$(familyId)).data.ownerParentId == request.auth.uid || isAdmin());
+    }
+
+    function isDeviceAuthOwner(familyId, deviceId) {
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/families/$(familyId)/devices/$(deviceId)) &&
+             get(/databases/$(database)/documents/families/$(familyId)/devices/$(deviceId)).data.childAuthUid == request.auth.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function validStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() <= 254 &&
+             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // ===============================================================
+    // Subscription Policy Helpers (Authoritative Backend Enforcement)
+    // ===============================================================
+
+    function isFamilyExpired(fam) {
+      return fam.get('subscriptionStatus', 'ACTIVE') == 'EXPIRED' ||
+             (fam.subscriptionTier != 'FREE' &&
+              fam.get('subscriptionExpiresAt', 0) > 0 &&
+              request.time.toMillis() > fam.subscriptionExpiresAt);
+    }
+
+    function effectiveTier(fam) {
+      return isFamilyExpired(fam) ? 'FREE' : fam.subscriptionTier;
+    }
+
+    function defaultQuotaForTier(tier) {
+      return tier == 'VIP' ? 100 : (tier == 'PRO' ? 30 : 5);
+    }
+
+    function defaultMaxDevicesForTier(tier) {
+      return tier == 'VIP' ? 3 : 1;
+    }
+
+    function planDailyQuota(tier) {
+      return exists(/databases/$(database)/documents/subscriptionPlans/$(tier))
+             ? get(/databases/$(database)/documents/subscriptionPlans/$(tier)).data.dailyRemoteActionQuota
+             : defaultQuotaForTier(tier);
+    }
+
+    function planMaxDevices(tier) {
+      return exists(/databases/$(database)/documents/subscriptionPlans/$(tier))
+             ? get(/databases/$(database)/documents/subscriptionPlans/$(tier)).data.maxChildDevices
+             : defaultMaxDevicesForTier(tier);
+    }
+
+    function planAmbientAudioEnabled(tier) {
+      return exists(/databases/$(database)/documents/subscriptionPlans/$(tier))
+             ? get(/databases/$(database)/documents/subscriptionPlans/$(tier)).data.ambientAudioEnabled
+             : (tier == 'PRO' || tier == 'VIP');
+    }
+
+    function effectiveDailyQuota(fam) {
+      let tier = effectiveTier(fam);
+      let overrides = fam.get('customOverrides', null);
+      return (!isFamilyExpired(fam) && overrides != null && overrides is map && 'dailyRemoteActionQuota' in overrides && overrides.dailyRemoteActionQuota is int)
+             ? overrides.dailyRemoteActionQuota
+             : planDailyQuota(tier);
+    }
+
+    function effectiveMaxDevices(fam) {
+      let tier = effectiveTier(fam);
+      let overrides = fam.get('customOverrides', null);
+      return isFamilyExpired(fam)
+             ? planMaxDevices('FREE')
+             : ((overrides != null && overrides is map && 'maxChildDevices' in overrides && overrides.maxChildDevices is int)
+                ? overrides.maxChildDevices
+                : planMaxDevices(tier));
+    }
+
+    function effectiveAmbientAudioAllowed(fam) {
+      let tier = effectiveTier(fam);
+      let overrides = fam.get('customOverrides', null);
+      return !isFamilyExpired(fam) && (
+        (overrides != null && overrides is map && 'ambientAudioEnabled' in overrides && overrides.ambientAudioEnabled is bool)
+        ? overrides.ambientAudioEnabled
+        : planAmbientAudioEnabled(tier)
+      );
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidSubscriptionPlan(data, planId) {
+      return hasOnlyAllowedFields([
+               'planId', 'planName', 'monthlyPriceBdt', 'maxChildDevices',
+               'maxCallLogRecords', 'maxSocialNotificationRecords', 'maxBrowserHistoryRecords',
+               'maxPhotosPerDevice', 'dailyRemoteActionQuota',
+               'allowedSyncIntervalsMinutes', 'defaultSyncIntervalMinutes',
+               'historyRetentionDays', 'mediaUploadQuotaMbPerDevice',
+               'smsMonitoringEnabled', 'contactsSyncEnabled', 'deviceStatusBatteryEnabled',
+               'appUsageDashboardEnabled', 'advancedAppReportsEnabled', 'advancedSchedulingEnabled',
+               'ambientAudioEnabled', 'maxAmbientAudioSeconds', 'prioritySupportEnabled', 'updatedAt'
+             ]) &&
+             hasRequiredFields([
+               'planId', 'planName', 'monthlyPriceBdt', 'maxChildDevices',
+               'maxPhotosPerDevice', 'dailyRemoteActionQuota', 'allowedSyncIntervalsMinutes',
+               'defaultSyncIntervalMinutes'
+             ]) &&
+             planId in ['FREE', 'PRO', 'VIP'] &&
+             data.planId == planId &&
+             validStr(data.planName, 1, 50) &&
+             data.monthlyPriceBdt is int && data.monthlyPriceBdt >= 0 &&
+             data.maxChildDevices is int && data.maxChildDevices >= 1 && data.maxChildDevices <= 50 &&
+             data.maxPhotosPerDevice is int && data.maxPhotosPerDevice >= 1 && data.maxPhotosPerDevice <= 1000 &&
+             data.dailyRemoteActionQuota is int && data.dailyRemoteActionQuota >= 0 && data.dailyRemoteActionQuota <= 10000 &&
+             data.allowedSyncIntervalsMinutes is list && data.allowedSyncIntervalsMinutes.size() >= 1 && data.allowedSyncIntervalsMinutes.size() <= 20 &&
+             data.defaultSyncIntervalMinutes is int && data.defaultSyncIntervalMinutes >= 1;
+    }
+
+    function isValidFamily(data, familyId) {
+      return hasOnlyAllowedFields([
+               'familyId', 'name', 'ownerParentId', 'ownerParentEmail',
+               'childAuthUids', 'accountStatus', 'subscriptionTier',
+               'subscriptionStatus', 'subscriptionStartAt', 'subscriptionExpiresAt',
+               'maxChildDevices', 'timezoneId', 'dailyActionDateKey', 'dailyActionCount',
+               'totalStorageBytesUsed', 'lastRefundedDeviceId', 'lastRefundedCommandId',
+               'customOverrides', 'createdAt', 'deviceCount'
+             ]) &&
+             hasRequiredFields([
+               'familyId', 'name', 'ownerParentId', 'accountStatus',
+               'subscriptionTier', 'maxChildDevices', 'createdAt'
+             ]) &&
+             data.familyId == familyId &&
+             validStr(data.familyId, 1, 128) &&
+             validStr(data.name, 0, 100) &&
+             validStr(data.ownerParentId, 1, 128) &&
+             (!('ownerParentEmail' in data) || (data.ownerParentEmail is string && data.ownerParentEmail.size() <= 254 && (data.ownerParentEmail == '' || isValidEmail(data.ownerParentEmail)))) &&
+             (!('childAuthUids' in data) || (data.childAuthUids is list && data.childAuthUids.size() <= 20)) &&
+             data.accountStatus in ['PENDING_APPROVAL', 'APPROVED', 'SUSPENDED'] &&
+             data.subscriptionTier in ['FREE', 'PRO', 'VIP'] &&
+             (!('subscriptionStatus' in data) || data.subscriptionStatus in ['ACTIVE', 'EXPIRED', 'SUSPENDED', 'PENDING_APPROVAL']) &&
+             (!('subscriptionStartAt' in data) || (data.subscriptionStartAt is int && data.subscriptionStartAt >= 0)) &&
+             (!('subscriptionExpiresAt' in data) || (data.subscriptionExpiresAt is int && data.subscriptionExpiresAt >= 0)) &&
+             data.maxChildDevices is int && data.maxChildDevices >= 0 && data.maxChildDevices <= 50 &&
+             (!('timezoneId' in data) || validStr(data.timezoneId, 1, 64)) &&
+             (!('dailyActionDateKey' in data) || (data.dailyActionDateKey is string && (data.dailyActionDateKey == '' || data.dailyActionDateKey.matches("^\\d{4}-\\d{2}-\\d{2}$")))) &&
+             (!('dailyActionCount' in data) || (data.dailyActionCount is int && data.dailyActionCount >= 0 && data.dailyActionCount <= 10000)) &&
+             (!('totalStorageBytesUsed' in data) || (data.totalStorageBytesUsed is int && data.totalStorageBytesUsed >= 0)) &&
+             (!('lastRefundedDeviceId' in data) || validStr(data.lastRefundedDeviceId, 0, 128)) &&
+             (!('lastRefundedCommandId' in data) || validStr(data.lastRefundedCommandId, 0, 128)) &&
+             (!('customOverrides' in data) || data.customOverrides == null || (data.customOverrides is map && data.customOverrides.size() <= 20)) &&
+             data.createdAt is int && data.createdAt >= 0 &&
+             (!('deviceCount' in data) || (data.deviceCount is int && data.deviceCount >= 0 && data.deviceCount <= 50));
+    }
+
+    function isValidParentProfile(data, familyId, parentId) {
+      return hasOnlyAllowedFields(['parentId', 'email', 'displayName', 'familyId', 'createdAt']) &&
+             hasRequiredFields(['parentId', 'email', 'familyId', 'createdAt']) &&
+             data.parentId == parentId &&
+             validStr(data.parentId, 1, 128) &&
+             data.familyId == familyId &&
+             validStr(data.familyId, 1, 128) &&
+             (data.email == '' || isValidEmail(data.email)) &&
+             (!('displayName' in data) || validStr(data.displayName, 0, 100)) &&
+             data.createdAt is int && data.createdAt >= 0;
+    }
+
+    function isValidEnrollmentInvitation(data, invitationId) {
+      return hasOnlyAllowedFields([
+               'invitationId', 'familyId', 'createdByParentId',
+               'expiresAt', 'status', 'createdAt'
+             ]) &&
+             hasRequiredFields([
+               'invitationId', 'familyId', 'createdByParentId',
+               'expiresAt', 'status', 'createdAt'
+             ]) &&
+             data.invitationId == invitationId &&
+             validStr(data.invitationId, 4, 64) &&
+             validStr(data.familyId, 1, 128) &&
+             validStr(data.createdByParentId, 1, 128) &&
+             data.expiresAt is int && data.expiresAt > 0 &&
+             data.createdAt is int && data.createdAt >= 0 &&
+             data.status in ['PENDING', 'USED', 'EXPIRED'];
+    }
+
+    function isValidPairingRequest(data, requestId) {
+      return hasOnlyAllowedFields([
+               'requestId', 'invitationId', 'familyId', 'ownerParentId',
+               'childAuthUid', 'childDeviceId', 'childDeviceName',
+               'childDeviceModel', 'status', 'createdAt'
+             ]) &&
+             hasRequiredFields([
+               'requestId', 'invitationId', 'familyId', 'ownerParentId',
+               'childAuthUid', 'childDeviceId', 'childDeviceName',
+               'childDeviceModel', 'status', 'createdAt'
+             ]) &&
+             data.requestId == requestId &&
+             validStr(data.requestId, 1, 128) &&
+             validStr(data.invitationId, 4, 64) &&
+             validStr(data.familyId, 1, 128) &&
+             validStr(data.ownerParentId, 1, 128) &&
+             validStr(data.childAuthUid, 1, 128) &&
+             validStr(data.childDeviceId, 1, 128) &&
+             validStr(data.childDeviceName, 0, 100) &&
+             validStr(data.childDeviceModel, 0, 100) &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             data.createdAt is int && data.createdAt >= 0;
+    }
+
+    function validInvitationForPairing(data) {
+      return exists(/databases/$(database)/documents/enrollmentInvitations/$(data.invitationId)) &&
+             get(/databases/$(database)/documents/enrollmentInvitations/$(data.invitationId)).data.status == 'PENDING' &&
+             get(/databases/$(database)/documents/enrollmentInvitations/$(data.invitationId)).data.familyId == data.familyId &&
+             get(/databases/$(database)/documents/enrollmentInvitations/$(data.invitationId)).data.createdByParentId == data.ownerParentId &&
+             get(/databases/$(database)/documents/enrollmentInvitations/$(data.invitationId)).data.expiresAt > request.time.toMillis();
+    }
+
+    function isValidChildDevice(data, familyId, deviceId) {
+      return hasOnlyAllowedFields([
+               'deviceId', 'familyId', 'childAuthUid', 'deviceName', 'model',
+               'androidVersion', 'online', 'enrolled', 'deviceOwner',
+               'isOnline', 'isEnrolled', 'isDeviceOwner',
+               'hasUsageAccess', 'hasNotificationAccess', 'hasLocationAccess',
+               'batteryLevel', 'lastSyncTimestamp', 'fcmToken',
+               'photoCount', 'storageBytesUsed',
+               'lastCallAt', 'lastPhotoAt', 'lastWebAt', 'lastContactAt', 'lastCommandAt'
+             ]) &&
+             hasRequiredFields(['deviceId', 'familyId', 'childAuthUid']) &&
+             data.deviceId == deviceId &&
+             validStr(data.deviceId, 1, 128) &&
+             data.familyId == familyId &&
+             validStr(data.familyId, 1, 128) &&
+             validStr(data.childAuthUid, 1, 128) &&
+             (!('deviceName' in data) || validStr(data.deviceName, 0, 100)) &&
+             (!('model' in data) || validStr(data.model, 0, 100)) &&
+             (!('androidVersion' in data) || validStr(data.androidVersion, 0, 32)) &&
+             (!('online' in data) || data.online is bool) &&
+             (!('enrolled' in data) || data.enrolled is bool) &&
+             (!('deviceOwner' in data) || data.deviceOwner is bool) &&
+             (!('isOnline' in data) || data.isOnline is bool) &&
+             (!('isEnrolled' in data) || data.isEnrolled is bool) &&
+             (!('isDeviceOwner' in data) || data.isDeviceOwner is bool) &&
+             (!('hasUsageAccess' in data) || data.hasUsageAccess is bool) &&
+             (!('hasNotificationAccess' in data) || data.hasNotificationAccess is bool) &&
+             (!('hasLocationAccess' in data) || data.hasLocationAccess is bool) &&
+             (!('batteryLevel' in data) || (data.batteryLevel is int && data.batteryLevel >= 0 && data.batteryLevel <= 100)) &&
+             (!('lastSyncTimestamp' in data) || (data.lastSyncTimestamp is int && data.lastSyncTimestamp >= 0)) &&
+             (!('fcmToken' in data) || validStr(data.fcmToken, 0, 512)) &&
+             (!('photoCount' in data) || (data.photoCount is int && data.photoCount >= 0 && data.photoCount <= 1000)) &&
+             (!('storageBytesUsed' in data) || (data.storageBytesUsed is int && data.storageBytesUsed >= 0)) &&
+             (!('lastCallAt' in data) || (data.lastCallAt is int && data.lastCallAt >= 0)) &&
+             (!('lastPhotoAt' in data) || (data.lastPhotoAt is int && data.lastPhotoAt >= 0)) &&
+             (!('lastWebAt' in data) || (data.lastWebAt is int && data.lastWebAt >= 0)) &&
+             (!('lastContactAt' in data) || (data.lastContactAt is int && data.lastContactAt >= 0)) &&
+             (!('lastCommandAt' in data) || (data.lastCommandAt is int && data.lastCommandAt >= 0));
+    }
+
+    function isValidScheduleMap(sched) {
+      return sched is map &&
+             sched.keys().hasOnly(['enabled', 'startHour', 'startMinute', 'endHour', 'endMinute', 'activeDays']) &&
+             sched.keys().hasAll(['enabled', 'startHour', 'startMinute', 'endHour', 'endMinute', 'activeDays']) &&
+             sched.enabled is bool &&
+             sched.startHour is int && sched.startHour >= 0 && sched.startHour <= 23 &&
+             sched.startMinute is int && sched.startMinute >= 0 && sched.startMinute <= 59 &&
+             sched.endHour is int && sched.endHour >= 0 && sched.endHour <= 23 &&
+             sched.endMinute is int && sched.endMinute >= 0 && sched.endMinute <= 59 &&
+             sched.activeDays is list && sched.activeDays.size() <= 7 &&
+             sched.activeDays.hasOnly([1, 2, 3, 4, 5, 6, 7]);
+    }
+
+    function isValidDevicePolicy(data, deviceId) {
+      return hasOnlyAllowedFields([
+               'deviceId', 'version', 'dailyLimitMinutes', 'perAppLimitsMinutes',
+               'blockedPackages', 'bedtimeSchedule', 'schoolTimeSchedule', 'updatedAt'
+             ]) &&
+             hasRequiredFields(['deviceId', 'version', 'dailyLimitMinutes', 'updatedAt']) &&
+             data.deviceId == deviceId &&
+             validStr(data.deviceId, 1, 128) &&
+             data.version is int && data.version >= 0 &&
+             data.dailyLimitMinutes is int && data.dailyLimitMinutes >= 0 && data.dailyLimitMinutes <= 1440 &&
+             (!('perAppLimitsMinutes' in data) || (data.perAppLimitsMinutes is map && data.perAppLimitsMinutes.size() <= 500)) &&
+             (!('blockedPackages' in data) || (data.blockedPackages is list && data.blockedPackages.size() <= 500)) &&
+             (!('bedtimeSchedule' in data) || isValidScheduleMap(data.bedtimeSchedule)) &&
+             (!('schoolTimeSchedule' in data) || isValidScheduleMap(data.schoolTimeSchedule)) &&
+             data.updatedAt is int && data.updatedAt >= 0;
+    }
+
+    function isValidAppInventoryItem(data, pkgName) {
+      return hasOnlyAllowedFields([
+               'packageName', 'appName', 'category', 'updatedAt',
+               'systemApp', 'launchable', 'blocked', 'protected',
+               'isSystemApp', 'isLaunchable', 'isBlocked', 'isProtected'
+             ]) &&
+             hasRequiredFields(['packageName', 'appName', 'updatedAt']) &&
+             data.packageName == pkgName &&
+             validStr(data.packageName, 1, 200) &&
+             validStr(data.appName, 0, 200) &&
+             (!('category' in data) || validStr(data.category, 0, 64)) &&
+             data.updatedAt is int && data.updatedAt >= 0;
+    }
+
+    function isValidCallLog(data, deviceId, logId) {
+      return hasOnlyAllowedFields([
+               'logId', 'deviceId', 'callerName', 'phoneNumber',
+               'callType', 'durationSeconds', 'audioBase64', 'timestamp'
+             ]) &&
+             hasRequiredFields(['logId', 'deviceId', 'callType', 'durationSeconds', 'timestamp']) &&
+             data.logId == logId &&
+             validStr(data.logId, 1, 128) &&
+             data.deviceId == deviceId &&
+             validStr(data.deviceId, 1, 128) &&
+             (!('callerName' in data) || validStr(data.callerName, 0, 200)) &&
+             (!('phoneNumber' in data) || validStr(data.phoneNumber, 0, 64)) &&
+             data.callType in ['INCOMING', 'OUTGOING', 'MISSED', 'REJECTED', 'CALL', 'UNKNOWN', ''] &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+             (!('audioBase64' in data) || validStr(data.audioBase64, 0, 950000)) &&
+             data.timestamp is int && data.timestamp >= 0;
+    }
+
+    function isValidPhotoLog(data, deviceId, photoId) {
+      return hasOnlyAllowedFields([
+               'photoId', 'deviceId', 'photoBase64', 'storagePath', 'fileName',
+               'sizeBytes', 'source', 'timestamp'
+             ]) &&
+             hasRequiredFields(['photoId', 'deviceId', 'photoBase64', 'timestamp']) &&
+             data.photoId == photoId &&
+             validStr(data.photoId, 1, 128) &&
+             data.deviceId == deviceId &&
+             validStr(data.deviceId, 1, 128) &&
+             validStr(data.photoBase64, 1, 950000) &&
+             (!('storagePath' in data) || validStr(data.storagePath, 0, 512)) &&
+             (!('fileName' in data) || validStr(data.fileName, 0, 255)) &&
+             (!('sizeBytes' in data) || (data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 100000000)) &&
+             (!('source' in data) || validStr(data.source, 0, 64)) &&
+             data.timestamp is int && data.timestamp >= 0;
+    }
+
+    function isValidContact(data, deviceId, contactId) {
+      return hasOnlyAllowedFields([
+               'contactId', 'deviceId', 'displayName', 'phoneNumber', 'email', 'timestamp'
+             ]) &&
+             hasRequiredFields(['contactId', 'deviceId', 'displayName', 'timestamp']) &&
+             data.contactId == contactId &&
+             validStr(data.contactId, 1, 128) &&
+             data.deviceId == deviceId &&
+             validStr(data.deviceId, 1, 128) &&
+             validStr(data.displayName, 0, 200) &&
+             (!('phoneNumber' in data) || validStr(data.phoneNumber, 0, 64)) &&
+             (!('email' in data) || validStr(data.email, 0, 254)) &&
+             data.timestamp is int && data.timestamp >= 0;
+    }
+
+    function isValidWebsiteLog(data, deviceId, logId) {
+      return hasOnlyAllowedFields([
+               'logId', 'deviceId', 'url', 'domain', 'browserApp', 'timestamp'
+             ]) &&
+             hasRequiredFields(['logId', 'deviceId', 'url', 'timestamp']) &&
+             data.logId == logId &&
+             validStr(data.logId, 1, 128) &&
+             data.deviceId == deviceId &&
+             validStr(data.deviceId, 1, 128) &&
+             validStr(data.url, 1, 2048) &&
+             (!('domain' in data) || validStr(data.domain, 0, 255)) &&
+             (!('browserApp' in data) || validStr(data.browserApp, 0, 128)) &&
+             data.timestamp is int && data.timestamp >= 0;
+    }
+
+    function isValidRemoteCommand(data, deviceId, commandId) {
+      return hasOnlyAllowedFields([
+               'commandId', 'deviceId', 'action', 'params',
+               'status', 'resultMessage', 'quotaDateKey', 'quotaCharged', 'quotaRefunded', 'timestamp'
+             ]) &&
+             hasRequiredFields(['commandId', 'deviceId', 'action', 'status', 'timestamp']) &&
+             data.commandId == commandId &&
+             validStr(data.commandId, 1, 128) &&
+             data.deviceId == deviceId &&
+             validStr(data.deviceId, 1, 128) &&
+             validStr(data.action, 1, 64) &&
+             (!('params' in data) || (data.params is map && data.params.size() <= 20)) &&
+             data.status in ['PENDING', 'EXECUTED', 'FAILED'] &&
+             (!('resultMessage' in data) || validStr(data.resultMessage, 0, 1000)) &&
+             (!('quotaDateKey' in data) || (data.quotaDateKey is string && (data.quotaDateKey == '' || data.quotaDateKey.matches("^\\d{4}-\\d{2}-\\d{2}$")))) &&
+             (!('quotaCharged' in data) || data.quotaCharged is bool) &&
+             (!('quotaRefunded' in data) || data.quotaRefunded is bool) &&
+             data.timestamp is int && data.timestamp >= 0;
+    }
+
+    function isValidNotificationLog(data, deviceId, notificationId) {
+      return hasOnlyAllowedFields([
+               'notificationId', 'deviceId', 'packageName', 'appName',
+               'title', 'text', 'timestamp'
+             ]) &&
+             hasRequiredFields(['notificationId', 'deviceId', 'packageName', 'text', 'timestamp']) &&
+             data.notificationId == notificationId &&
+             validStr(data.notificationId, 1, 128) &&
+             data.deviceId == deviceId &&
+             validStr(data.deviceId, 1, 128) &&
+             validStr(data.packageName, 1, 200) &&
+             (!('appName' in data) || validStr(data.appName, 0, 200)) &&
+             (!('title' in data) || validStr(data.title, 0, 500)) &&
+             validStr(data.text, 1, 4000) &&
+             data.timestamp is int && data.timestamp >= 0;
+    }
+
+    function isValidUsageReport(data, deviceId, date) {
+      return hasOnlyAllowedFields([
+               'deviceId', 'date', 'totalForegroundMinutes', 'appUsageMinutes', 'lastUpdated'
+             ]) &&
+             hasRequiredFields(['deviceId', 'date', 'totalForegroundMinutes', 'lastUpdated']) &&
+             data.deviceId == deviceId &&
+             validStr(data.deviceId, 1, 128) &&
+             data.date == date &&
+             data.date.matches("^\\d{4}-\\d{2}-\\d{2}$") &&
+             data.totalForegroundMinutes is int && data.totalForegroundMinutes >= 0 && data.totalForegroundMinutes <= 1440 &&
+             (!('appUsageMinutes' in data) || (data.appUsageMinutes is map && data.appUsageMinutes.size() <= 500)) &&
+             data.lastUpdated is int && data.lastUpdated >= 0;
+    }
+
+    function isValidEnforcementEvent(data, deviceId, eventId) {
+      return hasOnlyAllowedFields([
+               'eventId', 'deviceId', 'timestamp', 'action',
+               'targetPackages', 'success', 'message'
+             ]) &&
+             hasRequiredFields(['eventId', 'deviceId', 'timestamp', 'action', 'success']) &&
+             data.eventId == eventId &&
+             validStr(data.eventId, 1, 128) &&
+             data.deviceId == deviceId &&
+             validStr(data.deviceId, 1, 128) &&
+             data.timestamp is int && data.timestamp >= 0 &&
+             validStr(data.action, 1, 64) &&
+             (!('targetPackages' in data) || (data.targetPackages is list && data.targetPackages.size() <= 500)) &&
+             data.success is bool &&
+             (!('message' in data) || validStr(data.message, 0, 500));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    function isValidAppReleaseConfig(data, configId) {
+      return hasOnlyAllowedFields([
+               'configId', 'latestVersionCode', 'latestVersionName',
+               'apkUrl', 'releaseNotes', 'forceUpdate',
+               'minSupportedVersionCode', 'updatedAt'
+             ]) &&
+             hasRequiredFields([
+               'configId', 'latestVersionCode', 'latestVersionName',
+               'apkUrl', 'forceUpdate', 'minSupportedVersionCode', 'updatedAt'
+             ]) &&
+             configId == 'latestRelease' &&
+             data.configId == configId &&
+             data.latestVersionCode is int && data.latestVersionCode >= 1 && data.latestVersionCode <= 1000000 &&
+             validStr(data.latestVersionName, 1, 50) &&
+             validStr(data.apkUrl, 0, 2048) &&
+             (!('releaseNotes' in data) || validStr(data.releaseNotes, 0, 4000)) &&
+             data.forceUpdate is bool &&
+             data.minSupportedVersionCode is int && data.minSupportedVersionCode >= 1 && data.minSupportedVersionCode <= data.latestVersionCode &&
+             data.updatedAt is int && data.updatedAt >= 0;
+    }
+
+    // Global in-app OTA update configuration (readable by clients, editable by System Owner only)
+    match /appConfig/{configId} {
+      allow get: if configId == 'latestRelease';
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidAppReleaseConfig(request.resource.data, configId);
+      allow delete: if isAdmin();
+    }
+
+    // Global centralized subscription plan templates (editable by System Owner only)
+    match /subscriptionPlans/{planId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidSubscriptionPlan(request.resource.data, planId);
+      allow delete: if isAdmin();
+    }
+
+    match /enrollmentInvitations/{invitationId} {
+      allow get: if isAuthenticated();
+      allow list: if isAdmin() || (isNonAnonymous() && resource.data.createdByParentId == request.auth.uid);
+      allow create: if isNonAnonymous() &&
+                       request.resource.data.createdByParentId == request.auth.uid &&
+                       request.resource.data.status == 'PENDING' &&
+                       isFamilyOwner(request.resource.data.familyId) &&
+                       get(/databases/$(database)/documents/families/$(request.resource.data.familyId)).data.accountStatus == 'APPROVED' &&
+                       get(/databases/$(database)/documents/families/$(request.resource.data.familyId)).data.get('deviceCount', 0) < effectiveMaxDevices(get(/databases/$(database)/documents/families/$(request.resource.data.familyId)).data) &&
+                       isValidEnrollmentInvitation(request.resource.data, invitationId);
+      allow update: if isNonAnonymous() &&
+                       resource.data.createdByParentId == request.auth.uid &&
+                       isFamilyOwner(resource.data.familyId) &&
+                       resource.data.status == 'PENDING' &&
+                       request.resource.data.status in ['USED', 'EXPIRED'] &&
+                       isValidEnrollmentInvitation(request.resource.data, invitationId) &&
+                       areImmutableFieldsUnchanged([
+                         'invitationId', 'familyId', 'createdByParentId', 'expiresAt', 'createdAt'
+                       ]);
+      allow delete: if isAdmin() || (isNonAnonymous() && isFamilyOwner(resource.data.familyId));
+    }
+
+    match /pairingRequests/{requestId} {
+      allow read: if isAdmin() ||
+                     (isAuthenticated() && resource.data.childAuthUid == request.auth.uid) ||
+                     (isNonAnonymous() && resource.data.ownerParentId == request.auth.uid);
+      allow create: if isAuthenticated() &&
+                       request.resource.data.childAuthUid == request.auth.uid &&
+                       request.resource.data.status == 'PENDING' &&
+                       isValidPairingRequest(request.resource.data, requestId) &&
+                       validInvitationForPairing(request.resource.data);
+      allow update: if isNonAnonymous() &&
+                       resource.data.ownerParentId == request.auth.uid &&
+                       isFamilyOwner(resource.data.familyId) &&
+                       resource.data.status == 'PENDING' &&
+                       request.resource.data.status in ['APPROVED', 'REJECTED'] &&
+                       isValidPairingRequest(request.resource.data, requestId) &&
+                       areImmutableFieldsUnchanged([
+                         'requestId', 'invitationId', 'familyId', 'ownerParentId',
+                         'childAuthUid', 'childDeviceId', 'childDeviceName',
+                         'childDeviceModel', 'createdAt'
+                       ]);
+      allow delete: if isAdmin() || (isNonAnonymous() && isFamilyOwner(resource.data.familyId));
+    }
+
+    match /families/{familyId} {
+      allow read: if isAdmin() ||
+                     (isNonAnonymous() && resource.data.ownerParentId == request.auth.uid) ||
+                     (isAuthenticated() && request.auth.uid in resource.data.get('childAuthUids', []));
+      allow create: if isNonAnonymous() &&
+                       request.resource.data.ownerParentId == request.auth.uid &&
+                       request.resource.data.accountStatus == 'APPROVED' &&
+                       request.resource.data.subscriptionTier == 'FREE' &&
+                       request.resource.data.get('subscriptionStatus', 'ACTIVE') == 'ACTIVE' &&
+                       request.resource.data.maxChildDevices == 1 &&
+                       request.resource.data.get('dailyActionCount', 0) == 0 &&
+                       request.resource.data.get('customOverrides', null) == null &&
+                       request.resource.data.get('childAuthUids', []).size() == 0 &&
+                       request.resource.data.get('deviceCount', 0) == 0 &&
+                       isValidFamily(request.resource.data, familyId);
+      allow update: if (
+                         isAdmin() &&
+                         isValidFamily(request.resource.data, familyId) &&
+                         areImmutableFieldsUnchanged(['familyId', 'ownerParentId', 'createdAt'])
+                       ) || (
+                         isNonAnonymous() &&
+                         resource.data.ownerParentId == request.auth.uid &&
+                         isValidFamily(request.resource.data, familyId) &&
+                         areImmutableFieldsUnchanged([
+                           'familyId', 'ownerParentId', 'accountStatus',
+                           'subscriptionTier', 'subscriptionStatus', 'subscriptionStartAt',
+                           'subscriptionExpiresAt', 'maxChildDevices', 'customOverrides', 'createdAt'
+                         ]) &&
+                         (
+                           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['dailyActionCount', 'dailyActionDateKey']) ||
+                           (
+                             request.resource.data.get('dailyActionCount', 0) >= 1 &&
+                             request.resource.data.get('dailyActionCount', 0) <= effectiveDailyQuota(resource.data) &&
+                             (
+                               (request.resource.data.get('dailyActionDateKey', '') == resource.data.get('dailyActionDateKey', '') &&
+                                request.resource.data.get('dailyActionCount', 0) == resource.data.get('dailyActionCount', 0) + 1) ||
+                               (request.resource.data.get('dailyActionDateKey', '') != resource.data.get('dailyActionDateKey', '') &&
+                                request.resource.data.get('dailyActionCount', 0) == 1)
+                             )
+                           )
+                         ) &&
+                         (
+                           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['deviceCount']) ||
+                           (
+                             request.resource.data.get('deviceCount', 0) <= effectiveMaxDevices(resource.data) &&
+                             (request.resource.data.get('deviceCount', 0) == resource.data.get('deviceCount', 0) + 1 ||
+                              request.resource.data.get('deviceCount', 0) == resource.data.get('deviceCount', 0) - 1)
+                           ) ||
+                           request.resource.data.get('deviceCount', 0) == resource.data.get('deviceCount', 0)
+                         )
+                       ) || (
+                         // Atomic child refund ONLY when a PENDING remote command transitions to FAILED
+                         isAuthenticated() &&
+                         request.auth.uid in resource.data.get('childAuthUids', []) &&
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                           'dailyActionCount', 'lastRefundedDeviceId', 'lastRefundedCommandId'
+                         ]) &&
+                         request.resource.data.dailyActionCount == resource.data.get('dailyActionCount', 0) - 1 &&
+                         request.resource.data.dailyActionCount >= 0 &&
+                         validStr(request.resource.data.lastRefundedDeviceId, 1, 128) &&
+                         validStr(request.resource.data.lastRefundedCommandId, 1, 128) &&
+                         isDeviceAuthOwner(familyId, request.resource.data.lastRefundedDeviceId) &&
+                         get(/databases/$(database)/documents/families/$(familyId)/devices/$(request.resource.data.lastRefundedDeviceId)/commands/$(request.resource.data.lastRefundedCommandId)).data.status == 'PENDING' &&
+                         getAfter(/databases/$(database)/documents/families/$(familyId)/devices/$(request.resource.data.lastRefundedDeviceId)/commands/$(request.resource.data.lastRefundedCommandId)).data.status == 'FAILED'
+                       );
+      allow delete: if isAdmin() || (isNonAnonymous() && resource.data.ownerParentId == request.auth.uid);
+
+      match /parents/{parentId} {
+        allow read: if isAdmin() || (isNonAnonymous() && (parentId == request.auth.uid || isFamilyOwner(familyId)));
+        allow create: if isNonAnonymous() &&
+                         parentId == request.auth.uid &&
+                         isFamilyOwner(familyId) &&
+                         isValidParentProfile(request.resource.data, familyId, parentId);
+        allow update: if isNonAnonymous() &&
+                         parentId == request.auth.uid &&
+                         isFamilyOwner(familyId) &&
+                         isValidParentProfile(request.resource.data, familyId, parentId) &&
+                         areImmutableFieldsUnchanged(['parentId', 'familyId', 'createdAt']);
+        allow delete: if isAdmin();
+      }
+
+      match /policies/{deviceId} {
+        allow read: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+        allow create, update: if isFamilyOwner(familyId) && isValidDevicePolicy(request.resource.data, deviceId);
+        allow delete: if isAdmin() || isFamilyOwner(familyId);
+      }
+
+      match /devices/{deviceId} {
+        allow read: if isAdmin() ||
+                       isFamilyOwner(familyId) ||
+                       (isAuthenticated() && resource.data.childAuthUid == request.auth.uid);
+        allow create: if isFamilyOwner(familyId) &&
+                         isValidChildDevice(request.resource.data, familyId, deviceId) &&
+                         get(/databases/$(database)/documents/families/$(familyId)).data.accountStatus == 'APPROVED' &&
+                         get(/databases/$(database)/documents/families/$(familyId)).data.get('deviceCount', 0) < effectiveMaxDevices(get(/databases/$(database)/documents/families/$(familyId)).data) &&
+                         getAfter(/databases/$(database)/documents/families/$(familyId)).data.get('deviceCount', 0) == get(/databases/$(database)/documents/families/$(familyId)).data.get('deviceCount', 0) + 1;
+        allow update: if isValidChildDevice(request.resource.data, familyId, deviceId) && (
+                           isFamilyOwner(familyId) ||
+                           (
+                             isAuthenticated() &&
+                             resource.data.childAuthUid == request.auth.uid &&
+                             areImmutableFieldsUnchanged(['deviceId', 'familyId', 'childAuthUid'])
+                           )
+                         );
+        allow delete: if isAdmin() || isFamilyOwner(familyId);
+
+        match /appInventory/{packageName} {
+          allow read: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+          allow create, update: if isDeviceAuthOwner(familyId, deviceId) &&
+                                   isValidAppInventoryItem(request.resource.data, packageName);
+          allow delete: if isAdmin() || isFamilyOwner(familyId);
+        }
+
+        match /call_logs/{logId} {
+          allow read: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+          allow create, update: if isDeviceAuthOwner(familyId, deviceId) &&
+                                   isValidCallLog(request.resource.data, deviceId, logId);
+          allow delete: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+        }
+
+        match /photo_logs/{photoId} {
+          allow read: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+          allow create, update: if isDeviceAuthOwner(familyId, deviceId) &&
+                                   isValidPhotoLog(request.resource.data, deviceId, photoId);
+          allow delete: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+        }
+
+        match /contacts/{contactId} {
+          allow read: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+          allow create, update: if isDeviceAuthOwner(familyId, deviceId) &&
+                                   isValidContact(request.resource.data, deviceId, contactId);
+          allow delete: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+        }
+
+        match /website_logs/{logId} {
+          allow read: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+          allow create, update: if isDeviceAuthOwner(familyId, deviceId) &&
+                                   isValidWebsiteLog(request.resource.data, deviceId, logId);
+          allow delete: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+        }
+
+        match /commands/{commandId} {
+          allow read: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+          allow create: if isFamilyOwner(familyId) &&
+                           request.resource.data.status == 'PENDING' &&
+                           isValidRemoteCommand(request.resource.data, deviceId, commandId) &&
+                           get(/databases/$(database)/documents/families/$(familyId)).data.accountStatus == 'APPROVED' &&
+                           (
+                             request.resource.data.action != 'RECORD_AUDIO' ||
+                             effectiveAmbientAudioAllowed(get(/databases/$(database)/documents/families/$(familyId)).data)
+                           );
+          allow update: if isValidRemoteCommand(request.resource.data, deviceId, commandId) && (
+                             isFamilyOwner(familyId) ||
+                             (
+                               isDeviceAuthOwner(familyId, deviceId) &&
+                               resource.data.status == 'PENDING' &&
+                               request.resource.data.status in ['EXECUTED', 'FAILED'] &&
+                               areImmutableFieldsUnchanged(['commandId', 'deviceId', 'action', 'quotaDateKey', 'quotaCharged'])
+                             )
+                           );
+          allow delete: if isAdmin() ||
+                          isFamilyOwner(familyId) ||
+                          (isDeviceAuthOwner(familyId, deviceId) && resource.data.status != 'PENDING');
+        }
+
+        match /notifications/{notificationId} {
+          allow read: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+          allow create, update: if isDeviceAuthOwner(familyId, deviceId) &&
+                                   isValidNotificationLog(request.resource.data, deviceId, notificationId);
+          allow delete: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+        }
+
+        match /usage/{date} {
+          allow read: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+          allow create, update: if isDeviceAuthOwner(familyId, deviceId) &&
+                                   isValidUsageReport(request.resource.data, deviceId, date);
+          allow delete: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+        }
+
+        match /enforcement/{eventId} {
+          allow read: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+          allow create, update: if isDeviceAuthOwner(familyId, deviceId) &&
+                                   isValidEnforcementEvent(request.resource.data, deviceId, eventId);
+          allow delete: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+        }
+      }
+    }
+
+    // Default deny everything else
     match /{document=**} {
-      allow read, write: if true;
+      allow read, write: if false;
     }
   }
 }

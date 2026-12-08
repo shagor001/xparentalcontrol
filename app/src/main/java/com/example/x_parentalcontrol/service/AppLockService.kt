@@ -18,29 +18,36 @@ import com.example.x_parentalcontrol.core.device.ContactRepository
 import com.example.x_parentalcontrol.core.device.DeviceOwnerManager
 import com.example.x_parentalcontrol.core.device.PhotoRepository
 import com.example.x_parentalcontrol.core.device.UsageStatsRepository
+import com.example.x_parentalcontrol.core.firebase.FirebaseAuthRepository
 import com.example.x_parentalcontrol.core.firebase.FirestoreRepository
 import com.example.x_parentalcontrol.core.model.ChildDevice
+import com.example.x_parentalcontrol.worker.ScreenTimeEnforcerWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class AppLockService : Service() {
 
+    private val authRepo = FirebaseAuthRepository()
     private val firestoreRepo = FirestoreRepository()
     private val scope = CoroutineScope(Dispatchers.IO)
     private var policySyncJob: Job? = null
     private var currentBlockedPackages: Set<String> = emptySet()
     private var photoRepo: PhotoRepository? = null
     private var contactRepo: ContactRepository? = null
+    private var commandExecutor: com.example.x_parentalcontrol.core.device.RemoteCommandExecutor? = null
 
     companion object {
         private const val TAG = "AppLockService"
         private const val NOTIFICATION_ID = 1001
         private const val CHANNEL_ID = "familyguard_applock_channel"
+        val uploadedPhotoIds: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
         fun start(context: Context) {
             try {
@@ -52,6 +59,14 @@ class AppLockService : Service() {
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed starting AppLockService: ${e.message}")
+            }
+        }
+
+        fun stop(context: Context) {
+            try {
+                context.stopService(Intent(context, AppLockService::class.java))
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed stopping AppLockService: ${e.message}")
             }
         }
 
@@ -119,15 +134,27 @@ class AppLockService : Service() {
             photoRepo?.registerMediaObserver {
                 scope.launch(Dispatchers.IO) {
                     try {
+                        val role = prefsManager.roleFlow.first()
                         val familyId = prefsManager.familyIdFlow.first()
                         val deviceId = prefsManager.deviceIdFlow.first()
-                        if (familyId.isNotBlank() && deviceId.isNotBlank()) {
-                            val latestPhotos = photoRepo?.fetchLatestPhotos(5) ?: emptyList()
+                        if (role == "CHILD" && familyId.isNotBlank() && deviceId.isNotBlank()) {
+                            authRepo.ensureChildAnonymousAuth()
+                            val latestPhotos = (photoRepo?.fetchLatestPhotos(5) ?: emptyList()).sortedBy { it.timestamp }
+                            var uploaded = 0
                             for (photo in latestPhotos) {
-                                val fullPhoto = photo.copy(deviceId = deviceId)
-                                firestoreRepo.uploadPhotoLog(familyId, fullPhoto)
+                                if (uploadedPhotoIds.add(photo.photoId)) {
+                                    val fullPhoto = photo.copy(deviceId = deviceId)
+                                    val res = firestoreRepo.uploadPhotoLog(familyId, fullPhoto)
+                                    if (res.isFailure) {
+                                        uploadedPhotoIds.remove(photo.photoId)
+                                    } else {
+                                        uploaded++
+                                    }
+                                }
                             }
-                            Log.i(TAG, "Uploaded ${latestPhotos.size} newly captured photos to Firestore.")
+                            if (uploaded > 0) {
+                                Log.i(TAG, "Uploaded $uploaded newly captured photo(s) to Firestore.")
+                            }
                         }
                     } catch (e: Exception) {
                         Log.e(TAG, "Failed syncing newly captured photo: ${e.message}")
@@ -139,9 +166,11 @@ class AppLockService : Service() {
             contactRepo?.registerContactObserver {
                 scope.launch(Dispatchers.IO) {
                     try {
+                        val role = prefsManager.roleFlow.first()
                         val familyId = prefsManager.familyIdFlow.first()
                         val deviceId = prefsManager.deviceIdFlow.first()
-                        if (familyId.isNotBlank() && deviceId.isNotBlank()) {
+                        if (role == "CHILD" && familyId.isNotBlank() && deviceId.isNotBlank()) {
+                            authRepo.ensureChildAnonymousAuth()
                             val contacts = contactRepo?.fetchDeviceContacts(200) ?: emptyList()
                             if (contacts.isNotEmpty()) {
                                 firestoreRepo.uploadContacts(familyId, deviceId, contacts)
@@ -154,18 +183,34 @@ class AppLockService : Service() {
                 }
             }
 
+            // Stop service automatically if device switches to PARENT role
+            launch {
+                prefsManager.roleFlow.collect { role ->
+                    if (role == "PARENT") {
+                        Log.i(TAG, "Device role is PARENT; stopping child AppLockService.")
+                        stopSelf()
+                    }
+                }
+            }
+
             // Real-Time Remote Command Execution Listener
             launch {
-                val commandExecutor = com.example.x_parentalcontrol.core.device.RemoteCommandExecutor(applicationContext)
-                kotlinx.coroutines.flow.combine(prefsManager.familyIdFlow, prefsManager.deviceIdFlow) { fId, dId ->
-                    fId to dId
-                }.collect { (fId, dId) ->
-                    if (fId.isNotBlank() && dId.isNotBlank()) {
+                val executor = com.example.x_parentalcontrol.core.device.RemoteCommandExecutor(applicationContext)
+                commandExecutor = executor
+                combine(
+                    prefsManager.roleFlow,
+                    prefsManager.familyIdFlow,
+                    prefsManager.deviceIdFlow
+                ) { role, fId, dId ->
+                    Triple(role, fId, dId)
+                }.collectLatest { (role, fId, dId) ->
+                    if (role == "CHILD" && fId.isNotBlank() && dId.isNotBlank()) {
                         try {
+                            authRepo.ensureChildAnonymousAuth()
                             firestoreRepo.getRemoteCommandsFlow(fId, dId).collect { commands ->
                                 val pendingCommands = commands.filter { it.status == "PENDING" }
                                 for (cmd in pendingCommands) {
-                                    commandExecutor.executeCommand(fId, cmd)
+                                    executor.executeCommand(fId, cmd)
                                 }
                             }
                         } catch (e: Exception) {
@@ -175,74 +220,172 @@ class AppLockService : Service() {
                 }
             }
 
-            // Listen to local cached DataStore blocked packages
+            // Detect child device unlinking/revocation by parent and clean up local state
             launch {
-                prefsManager.blockedPackagesFlow.collect { localBlocked ->
-                    if (localBlocked.isNotEmpty()) {
-                        currentBlockedPackages = localBlocked
-                        Log.i(TAG, "Updated blocked packages from local prefs: $localBlocked")
-                        if (deviceOwnerManager.isDeviceOwner()) {
-                            deviceOwnerManager.suspendApplications(localBlocked.toList())
+                combine(
+                    prefsManager.roleFlow,
+                    prefsManager.familyIdFlow,
+                    prefsManager.deviceIdFlow
+                ) { role, fId, dId ->
+                    Triple(role, fId, dId)
+                }.collectLatest { (role, fId, dId) ->
+                    if (role == "CHILD" && fId.isNotBlank() && dId.isNotBlank()) {
+                        try {
+                            val authRes = authRepo.ensureChildAnonymousAuth()
+                            val currentUser = authRes.getOrNull()
+                            if (currentUser != null && currentUser.isAnonymous) {
+                                firestoreRepo.observeChildDeviceExistsFlow(fId, dId).collect { exists ->
+                                    if (!exists) {
+                                        Log.w(TAG, "Child device $dId unlinked from family $fId; clearing pairing and unsuspending.")
+                                        if (deviceOwnerManager.isDeviceOwner()) {
+                                            val toUnsuspend = (prefsManager.lastSuspendedPackagesFlow.first() + prefsManager.blockedPackagesFlow.first()).toList()
+                                            if (toUnsuspend.isNotEmpty()) {
+                                                deviceOwnerManager.unsuspendApplications(toUnsuspend)
+                                            }
+                                        }
+                                        currentBlockedPackages = emptySet()
+                                        prefsManager.clearChildPairing()
+                                    }
+                                }
+                            }
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Error observing child device validity: ${e.message}")
                         }
                     }
                 }
             }
 
-            // Live Battery & Device Status Sync Loop (Syncs real-time battery level every 20 seconds)
+            // Listen to local cached DataStore blocked packages
             launch {
+                prefsManager.blockedPackagesFlow.collect { localBlocked ->
+                    currentBlockedPackages = localBlocked
+                    val actualApps = com.example.x_parentalcontrol.core.model.PolicyRuleCodec
+                        .actualBlockedApps(localBlocked.toList())
+                    Log.i(TAG, "Updated blocked packages from local prefs: $localBlocked")
+                    if (deviceOwnerManager.isDeviceOwner() && actualApps.isNotEmpty()) {
+                        deviceOwnerManager.suspendApplications(actualApps)
+                    }
+                }
+            }
+
+            // Live Battery & Device Status Sync Loop (15-min Spark-friendly heartbeat; immediate only on permission change or >=5% battery delta)
+            launch {
+                var lastBattery = -1
+                var lastDeviceOwner: Boolean? = null
+                var lastUsageAccess: Boolean? = null
+                var lastNotifAccess: Boolean? = null
+                var lastLocationAccess: Boolean? = null
+                var lastSyncMs = 0L
+
                 while (isActive) {
                     try {
+                        val role = prefsManager.roleFlow.first()
                         val familyId = prefsManager.familyIdFlow.first()
                         val deviceId = prefsManager.deviceIdFlow.first()
                         val deviceName = prefsManager.deviceNameFlow.first()
 
-                        if (familyId.isNotBlank() && deviceId.isNotBlank()) {
+                        if (role == "CHILD" && familyId.isNotBlank() && deviceId.isNotBlank()) {
                             val batteryPct = getBatteryPercentage(applicationContext)
-                            val updatedDevice = ChildDevice(
-                                deviceId = deviceId,
-                                familyId = familyId,
-                                deviceName = deviceName,
-                                model = Build.MODEL,
-                                androidVersion = Build.VERSION.RELEASE,
-                                isOnline = true,
-                                isEnrolled = true,
-                                isDeviceOwner = deviceOwnerManager.isDeviceOwner(),
-                                hasUsageAccess = usageStatsRepo.hasUsageAccess(),
-                                batteryLevel = batteryPct,
-                                lastSyncTimestamp = System.currentTimeMillis()
-                            )
-                            firestoreRepo.updateChildDeviceStatus(updatedDevice)
+                            val isOwner = deviceOwnerManager.isDeviceOwner()
+                            val hasUsage = usageStatsRepo.hasUsageAccess()
+                            val hasNotif = FamilyGuardNotificationService.isNotificationListenerEnabled(applicationContext)
+                            val hasLocation = androidx.core.content.ContextCompat.checkSelfPermission(
+                                applicationContext,
+                                android.Manifest.permission.ACCESS_FINE_LOCATION
+                            ) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
+                                androidx.core.content.ContextCompat.checkSelfPermission(
+                                    applicationContext,
+                                    android.Manifest.permission.ACCESS_COARSE_LOCATION
+                                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+                            val revoked = mutableListOf<String>()
+                            if (lastUsageAccess == true && !hasUsage) revoked.add("Usage Access")
+                            if (lastNotifAccess == true && !hasNotif) revoked.add("Notification Access")
+                            if (lastLocationAccess == true && !hasLocation) revoked.add("Location Access")
+
+                            val now = System.currentTimeMillis()
+                            val batteryChangedSignificantly = lastBattery < 0 || kotlin.math.abs(batteryPct - lastBattery) >= 5
+                            val stateChanged = batteryChangedSignificantly ||
+                                isOwner != lastDeviceOwner ||
+                                hasUsage != lastUsageAccess ||
+                                hasNotif != lastNotifAccess ||
+                                hasLocation != lastLocationAccess
+
+                            if (stateChanged || (now - lastSyncMs) >= 900_000L) {
+                                authRepo.ensureChildAnonymousAuth()
+                                val updatedDevice = ChildDevice(
+                                    deviceId = deviceId,
+                                    familyId = familyId,
+                                    deviceName = deviceName,
+                                    model = Build.MODEL,
+                                    androidVersion = Build.VERSION.RELEASE,
+                                    isOnline = true,
+                                    isEnrolled = true,
+                                    isDeviceOwner = isOwner,
+                                    hasUsageAccess = hasUsage,
+                                    hasNotificationAccess = hasNotif,
+                                    hasLocationAccess = hasLocation,
+                                    batteryLevel = batteryPct,
+                                    lastSyncTimestamp = now
+                                )
+                                firestoreRepo.updateChildDeviceStatus(updatedDevice)
+                                if (revoked.isNotEmpty()) {
+                                    firestoreRepo.recordEnforcementEvent(
+                                        familyId,
+                                        com.example.x_parentalcontrol.core.model.EnforcementEvent(
+                                            deviceId = deviceId,
+                                            timestamp = now,
+                                            action = "PERMISSION_REVOKED",
+                                            success = false,
+                                            message = "Revoked on child phone: ${revoked.joinToString(", ")}"
+                                        )
+                                    )
+                                }
+                                lastBattery = batteryPct
+                                lastDeviceOwner = isOwner
+                                lastUsageAccess = hasUsage
+                                lastNotifAccess = hasNotif
+                                lastLocationAccess = hasLocation
+                                lastSyncMs = now
+                            }
                         }
                     } catch (e: Exception) {
                         Log.w(TAG, "Error syncing live battery status: ${e.message}")
                     }
-                    delay(20000)
+                    delay(60_000L)
                 }
             }
 
             // Listen to Firestore device policy stream
             launch {
-                while (isActive) {
-                    try {
-                        val familyId = prefsManager.familyIdFlow.first()
-                        val deviceId = prefsManager.deviceIdFlow.first()
-
-                        if (familyId.isNotBlank() && deviceId.isNotBlank()) {
-                            firestoreRepo.getDevicePolicyFlow(familyId, deviceId).collect { policy ->
-                                val blocked = policy?.blockedPackages?.toSet() ?: emptySet()
+                combine(
+                    prefsManager.roleFlow,
+                    prefsManager.familyIdFlow,
+                    prefsManager.deviceIdFlow
+                ) { role, fId, dId ->
+                    Triple(role, fId, dId)
+                }.collectLatest { (role, fId, dId) ->
+                    if (role == "CHILD" && fId.isNotBlank() && dId.isNotBlank()) {
+                        try {
+                            authRepo.ensureChildAnonymousAuth()
+                            var lastPolicyVersion: Long? = null
+                            firestoreRepo.getDevicePolicyFlow(fId, dId).collect { policy ->
+                                val resolvedPolicy = policy ?: com.example.x_parentalcontrol.core.model.DevicePolicy(deviceId = dId)
+                                val blocked = resolvedPolicy.blockedPackages.toSet()
                                 currentBlockedPackages = blocked
-                                prefsManager.updateBlockedPackages(blocked)
-                                Log.i(TAG, "Updated blocked packages from Firestore policy: $blocked")
+                                prefsManager.updateCachedPolicy(resolvedPolicy)
+                                Log.i(TAG, "Updated full cached policy from Firestore (v${resolvedPolicy.version}): $blocked")
 
-                                if (deviceOwnerManager.isDeviceOwner() && blocked.isNotEmpty()) {
-                                    deviceOwnerManager.suspendApplications(blocked.toList())
+                                val currentVersion = policy?.version
+                                if (deviceOwnerManager.isDeviceOwner() && currentVersion != lastPolicyVersion) {
+                                    lastPolicyVersion = currentVersion
+                                    ScreenTimeEnforcerWorker.runNow(applicationContext)
                                 }
                             }
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Error listening to Firestore policy: ${e.message}")
                         }
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Error listening to Firestore policy: ${e.message}")
                     }
-                    delay(3000)
                 }
             }
         }
@@ -285,6 +428,8 @@ class AppLockService : Service() {
         super.onDestroy()
         photoRepo?.unregisterMediaObserver()
         contactRepo?.unregisterContactObserver()
+        commandExecutor?.shutdown()
+        commandExecutor = null
         policySyncJob?.cancel()
         Log.w(TAG, "AppLockService destroyed")
     }

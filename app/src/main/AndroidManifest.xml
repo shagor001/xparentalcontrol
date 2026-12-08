@@ -13,6 +13,7 @@
 
     <!-- Media & Photo Monitoring Permissions -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
     <!-- SMS & Call Log Monitoring Permissions -->
@@ -28,6 +29,16 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- In-App Self-Update Package Installer Permission -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- Location Permissions for Parent Get Location Command -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- Visible Active Monitoring Indicators -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Usage Access Query Permission -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackages" />
@@ -37,6 +48,7 @@
 
     <!-- Foreground Service Permissions -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- Ignore Battery Optimization Permission for Permanent Keep-Alive -->
@@ -62,21 +74,6 @@
             android:label="X-Parental Control"
             android:theme="@style/Theme.XParentalControl"
             android:windowSoftInputMode="adjustResize" />
-
-        <!-- Standalone System Owner Admin App (X-Admin) -->
-        <activity
-            android:name=".admin.SystemAdminActivity"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:label="X-Admin"
-            android:taskAffinity="com.example.x_parentalcontrol.admin"
-            android:launchMode="singleInstance"
-            android:theme="@style/Theme.XParentalControl">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
 
         <!-- Activity Alias 1: Main Launcher Icon (Toggleable via Remote Control SHOW ICON) -->
         <activity-alias
@@ -138,11 +135,7 @@
             android:name=".service.CallRecordingService"
             android:enabled="true"
             android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Call safety recording and audio capture for parental monitoring" />
-        </service>
+            android:foregroundServiceType="microphone" />
 
         <!-- Social Activity Monitor Notification Listener -->
         <service
@@ -224,6 +217,17 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+
+        <!-- FileProvider for In-App APK Installation -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
     </application>
 

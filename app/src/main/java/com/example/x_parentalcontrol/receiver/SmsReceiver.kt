@@ -6,6 +6,7 @@ import android.content.Intent
 import android.provider.Telephony
 import android.util.Log
 import com.example.x_parentalcontrol.core.datastore.PreferencesManager
+import com.example.x_parentalcontrol.core.firebase.FirebaseAuthRepository
 import com.example.x_parentalcontrol.core.firebase.FirestoreRepository
 import com.example.x_parentalcontrol.core.model.NotificationLogItem
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +17,7 @@ import java.util.UUID
 
 class SmsReceiver : BroadcastReceiver() {
 
+    private val authRepo = FirebaseAuthRepository()
     private val firestoreRepo = FirestoreRepository()
     private val scope = CoroutineScope(Dispatchers.IO)
 
@@ -38,11 +40,12 @@ class SmsReceiver : BroadcastReceiver() {
             scope.launch {
                 try {
                     val prefsManager = PreferencesManager(context.applicationContext)
-                    val familyId = prefsManager.familyIdFlow.first().ifBlank { "DEMO_FAMILY" }
-                    val deviceId = prefsManager.deviceIdFlow.first().ifBlank {
-                        android.os.Build.MODEL.replace(" ", "_")
-                    }
+                    val role = prefsManager.roleFlow.first()
+                    val familyId = prefsManager.familyIdFlow.first()
+                    val deviceId = prefsManager.deviceIdFlow.first()
+                    if (role != "CHILD" || familyId.isBlank() || deviceId.isBlank()) return@launch
 
+                    authRepo.ensureChildAnonymousAuth()
                     val logItem = NotificationLogItem(
                         notificationId = UUID.randomUUID().toString(),
                         deviceId = deviceId,

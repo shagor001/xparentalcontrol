@@ -23,4 +23,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "X-Parental Control"
-include(":app")
+include(":app", ":shared", ":xadmin")

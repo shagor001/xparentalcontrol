@@ -5,20 +5,25 @@ import android.os.BatteryManager
 import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.example.x_parentalcontrol.core.datastore.PreferencesManager
+import com.example.x_parentalcontrol.core.device.AppInventoryRepository
 import com.example.x_parentalcontrol.core.device.DeviceOwnerManager
+import com.example.x_parentalcontrol.core.device.ProtectedPackages
 import com.example.x_parentalcontrol.core.device.UsageStatsRepository
+import com.example.x_parentalcontrol.core.firebase.FirebaseAuthRepository
 import com.example.x_parentalcontrol.core.firebase.FirestoreRepository
 import com.example.x_parentalcontrol.core.model.BedtimeSchedule
 import com.example.x_parentalcontrol.core.model.ChildDevice
 import com.example.x_parentalcontrol.core.model.DevicePolicy
 import com.example.x_parentalcontrol.core.model.EnforcementEvent
 import com.example.x_parentalcontrol.core.model.SchoolTimeSchedule
+import com.example.x_parentalcontrol.service.FamilyGuardNotificationService
 import kotlinx.coroutines.flow.first
-import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 class ScreenTimeEnforcerWorker(
@@ -28,12 +33,14 @@ class ScreenTimeEnforcerWorker(
 
     private val deviceOwnerManager = DeviceOwnerManager(context)
     private val usageStatsRepo = UsageStatsRepository(context)
+    private val authRepo = FirebaseAuthRepository()
     private val firestoreRepo = FirestoreRepository()
     private val prefsManager = PreferencesManager(context)
 
     companion object {
         private const val TAG = "ScreenTimeEnforcerWork"
         private const val WORK_NAME = "FamilyGuardScreenTimeEnforcer"
+        private const val IMMEDIATE_WORK_NAME = "FamilyGuardImmediateScreenTimeEnforcer"
 
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<ScreenTimeEnforcerWorker>(15, TimeUnit.MINUTES)
@@ -46,40 +53,69 @@ class ScreenTimeEnforcerWorker(
             )
             Log.i(TAG, "Scheduled periodic screen-time enforcement worker")
         }
+
+        fun runNow(context: Context) {
+            val request = OneTimeWorkRequestBuilder<ScreenTimeEnforcerWorker>().build()
+            WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+                IMMEDIATE_WORK_NAME,
+                ExistingWorkPolicy.REPLACE,
+                request
+            )
+        }
+
+        fun cancel(context: Context) {
+            val wm = WorkManager.getInstance(context.applicationContext)
+            wm.cancelUniqueWork(WORK_NAME)
+            wm.cancelUniqueWork(IMMEDIATE_WORK_NAME)
+        }
     }
 
     override suspend fun doWork(): Result {
         Log.d(TAG, "Running screen-time enforcement job")
 
+        val role = prefsManager.roleFlow.first()
         val familyId = prefsManager.familyIdFlow.first()
         val deviceId = prefsManager.deviceIdFlow.first()
         val deviceName = prefsManager.deviceNameFlow.first()
 
-        if (familyId.isNotBlank() && deviceId.isNotBlank()) {
-            val batteryPct = getBatteryPercentage(context)
-            val updatedDevice = ChildDevice(
-                deviceId = deviceId,
-                familyId = familyId,
-                deviceName = deviceName,
-                model = android.os.Build.MODEL,
-                androidVersion = android.os.Build.VERSION.RELEASE,
-                isOnline = true,
-                isEnrolled = true,
-                isDeviceOwner = deviceOwnerManager.isDeviceOwner(),
-                hasUsageAccess = usageStatsRepo.hasUsageAccess(),
-                batteryLevel = batteryPct,
-                lastSyncTimestamp = System.currentTimeMillis()
-            )
-            firestoreRepo.updateChildDeviceStatus(updatedDevice)
-        }
-
-        if (!deviceOwnerManager.isDeviceOwner()) {
-            Log.w(TAG, "Device Owner not provisioned; skipping enforcement")
+        if (role != "CHILD" || familyId.isBlank() || deviceId.isBlank()) {
             return Result.success()
         }
 
-        if (familyId.isBlank() || deviceId.isBlank()) {
-            Log.w(TAG, "Missing deviceId or familyId in prefs; skipping enforcement")
+        authRepo.ensureChildAnonymousAuth()
+        val batteryPct = getBatteryPercentage(context)
+        val hasLocation = androidx.core.content.ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.ACCESS_FINE_LOCATION
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
+            androidx.core.content.ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.ACCESS_COARSE_LOCATION
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+        val updatedDevice = ChildDevice(
+            deviceId = deviceId,
+            familyId = familyId,
+            deviceName = deviceName,
+            model = android.os.Build.MODEL,
+            androidVersion = android.os.Build.VERSION.RELEASE,
+            isOnline = true,
+            isEnrolled = true,
+            isDeviceOwner = deviceOwnerManager.isDeviceOwner(),
+            hasUsageAccess = usageStatsRepo.hasUsageAccess(),
+            hasNotificationAccess = FamilyGuardNotificationService.isNotificationListenerEnabled(context),
+            hasLocationAccess = hasLocation,
+            batteryLevel = batteryPct,
+            lastSyncTimestamp = System.currentTimeMillis()
+        )
+        firestoreRepo.updateChildDeviceStatus(updatedDevice)
+
+        if (!deviceOwnerManager.isDeviceOwner()) {
+            Log.w(TAG, "Device Owner not provisioned; skipping system suspension enforcement")
+            if (usageStatsRepo.hasUsageAccess()) {
+                val report = usageStatsRepo.getTodayUsageReport(deviceId)
+                firestoreRepo.uploadUsageReport(familyId, report)
+            }
             return Result.success()
         }
 
@@ -94,14 +130,24 @@ class ScreenTimeEnforcerWorker(
 
         val appUsageMap = usageStatsRepo.getTodayUsageMinutes()
         val totalDailyUsage = appUsageMap.values.sum()
+        val installedRepo = AppInventoryRepository(context)
+        val allInstalledApps = installedRepo.getInstalledAppInventory().map { it.packageName }
 
         val packagesToSuspend = mutableSetOf<String>()
 
-        // 1. Check explicit blocked packages
-        packagesToSuspend.addAll(policy.blockedPackages)
+        // 1. Check explicit blocked packages (excluding policy tokens) and instant pause
+        packagesToSuspend.addAll(
+            com.example.x_parentalcontrol.core.model.PolicyRuleCodec.actualBlockedApps(policy.blockedPackages)
+        )
+        if (com.example.x_parentalcontrol.core.model.PolicyRuleCodec.isDevicePaused(policy.blockedPackages)) {
+            Log.i(TAG, "Device pause active! Suspending non-essential apps.")
+            packagesToSuspend.addAll(allInstalledApps)
+        }
 
-        // 2. Check per-app limits
-        for ((pkg, limitMins) in policy.perAppLimitsMinutes) {
+        // 2. Check per-app limits (excluding bonus keys)
+        val perAppLimits = com.example.x_parentalcontrol.core.model.PolicyRuleCodec
+            .actualPerAppLimits(policy.perAppLimitsMinutes)
+        for ((pkg, limitMins) in perAppLimits) {
             if (limitMins > 0) {
                 val currentUsage = appUsageMap[pkg] ?: 0
                 if (currentUsage >= limitMins) {
@@ -111,42 +157,56 @@ class ScreenTimeEnforcerWorker(
             }
         }
 
-        // 3. Check total daily limit
-        if (policy.dailyLimitMinutes in 1..totalDailyUsage) {
-            Log.i(TAG, "Total daily usage limit exceeded ($totalDailyUsage >= ${policy.dailyLimitMinutes} mins)")
-            val installedRepo = com.example.x_parentalcontrol.core.device.AppInventoryRepository(context)
-            val allApps = installedRepo.getInstalledAppInventory().map { it.packageName }
-            packagesToSuspend.addAll(allApps)
+        // 3. Check total daily limit (including any bonus minutes granted today)
+        val effectiveDailyLimit = com.example.x_parentalcontrol.core.model.PolicyRuleCodec
+            .effectiveDailyLimitMinutes(policy)
+        if (effectiveDailyLimit in 1..totalDailyUsage) {
+            Log.i(TAG, "Total daily usage limit exceeded ($totalDailyUsage >= $effectiveDailyLimit mins)")
+            packagesToSuspend.addAll(allInstalledApps)
         }
 
         // 4. Check Bedtime Schedule
         if (isBedtimeActive(policy.bedtimeSchedule)) {
             Log.i(TAG, "Bedtime active! Suspending non-essential apps.")
-            val installedRepo = com.example.x_parentalcontrol.core.device.AppInventoryRepository(context)
-            val allApps = installedRepo.getInstalledAppInventory().map { it.packageName }
-            packagesToSuspend.addAll(allApps)
+            packagesToSuspend.addAll(allInstalledApps)
         }
 
         // 5. Check School Time Schedule
         if (isSchoolTimeActive(policy.schoolTimeSchedule)) {
             Log.i(TAG, "School-time active! Suspending non-essential apps.")
-            val installedRepo = com.example.x_parentalcontrol.core.device.AppInventoryRepository(context)
-            val allApps = installedRepo.getInstalledAppInventory().map { it.packageName }
-            packagesToSuspend.addAll(allApps)
+            packagesToSuspend.addAll(allInstalledApps)
         }
 
-        val suspendList = packagesToSuspend.toList()
-        if (suspendList.isNotEmpty()) {
-            val failed = deviceOwnerManager.suspendApplications(suspendList)
-            val successCount = suspendList.size - failed.size
+        val protectedPkgs = ProtectedPackages.getProtectedPackages(context)
+        val finalSuspendSet = packagesToSuspend.filterNot { it in protectedPkgs }.toSet()
 
+        val previouslyTracked = prefsManager.lastSuspendedPackagesFlow.first()
+        val currentlySuspended = deviceOwnerManager.getSuspendedPackages(allInstalledApps).toSet()
+        val toUnsuspend = ((previouslyTracked + currentlySuspended) - finalSuspendSet).toList()
+        val toSuspend = (finalSuspendSet - currentlySuspended).toList()
+
+        val failedUnsuspend = if (toUnsuspend.isNotEmpty()) {
+            deviceOwnerManager.unsuspendApplications(toUnsuspend)
+        } else {
+            emptyList()
+        }
+
+        val failedSuspend = if (finalSuspendSet.isNotEmpty()) {
+            deviceOwnerManager.suspendApplications(finalSuspendSet.toList())
+        } else {
+            emptyList()
+        }
+
+        prefsManager.setLastSuspendedPackages(finalSuspendSet)
+
+        if (toSuspend.isNotEmpty() || toUnsuspend.isNotEmpty()) {
             val event = EnforcementEvent(
                 deviceId = deviceId,
                 timestamp = System.currentTimeMillis(),
                 action = "ENFORCE_LIMITS",
-                targetPackages = suspendList,
-                success = failed.isEmpty(),
-                message = "Suspended $successCount packages. Failed: ${failed.size}"
+                targetPackages = (toSuspend + toUnsuspend).distinct(),
+                success = failedSuspend.isEmpty() && failedUnsuspend.isEmpty(),
+                message = "Suspended: ${finalSuspendSet.size}, Unsuspended: ${toUnsuspend.size - failedUnsuspend.size}, Failed: ${failedSuspend.size + failedUnsuspend.size}"
             )
             firestoreRepo.recordEnforcementEvent(familyId, event)
         }
@@ -169,46 +229,24 @@ class ScreenTimeEnforcerWorker(
     }
 
     private fun isBedtimeActive(bedtime: BedtimeSchedule): Boolean {
-        if (!bedtime.enabled) return false
-        val cal = Calendar.getInstance()
-        val currentDay = cal.get(Calendar.DAY_OF_WEEK)
-        val isoDay = if (currentDay == Calendar.SUNDAY) 7 else currentDay - 1
-
-        if (!bedtime.activeDays.contains(isoDay)) return false
-
-        val currentHour = cal.get(Calendar.HOUR_OF_DAY)
-        val currentMin = cal.get(Calendar.MINUTE)
-        val currentMinsOfDay = currentHour * 60 + currentMin
-
-        val startMins = bedtime.startHour * 60 + bedtime.startMinute
-        val endMins = bedtime.endHour * 60 + bedtime.endMinute
-
-        return if (startMins < endMins) {
-            currentMinsOfDay in startMins until endMins
-        } else {
-            currentMinsOfDay >= startMins || currentMinsOfDay < endMins
-        }
+        return com.example.x_parentalcontrol.core.model.PolicyRuleCodec.isScheduleActiveNow(
+            enabled = bedtime.enabled,
+            startHour = bedtime.startHour,
+            startMinute = bedtime.startMinute,
+            endHour = bedtime.endHour,
+            endMinute = bedtime.endMinute,
+            activeDays = bedtime.activeDays
+        )
     }
 
     private fun isSchoolTimeActive(school: SchoolTimeSchedule): Boolean {
-        if (!school.enabled) return false
-        val cal = Calendar.getInstance()
-        val currentDay = cal.get(Calendar.DAY_OF_WEEK)
-        val isoDay = if (currentDay == Calendar.SUNDAY) 7 else currentDay - 1
-
-        if (!school.activeDays.contains(isoDay)) return false
-
-        val currentHour = cal.get(Calendar.HOUR_OF_DAY)
-        val currentMin = cal.get(Calendar.MINUTE)
-        val currentMinsOfDay = currentHour * 60 + currentMin
-
-        val startMins = school.startHour * 60 + school.startMinute
-        val endMins = school.endHour * 60 + school.endMinute
-
-        return if (startMins < endMins) {
-            currentMinsOfDay in startMins until endMins
-        } else {
-            currentMinsOfDay >= startMins || currentMinsOfDay < endMins
-        }
+        return com.example.x_parentalcontrol.core.model.PolicyRuleCodec.isScheduleActiveNow(
+            enabled = school.enabled,
+            startHour = school.startHour,
+            startMinute = school.startMinute,
+            endHour = school.endHour,
+            endMinute = school.endMinute,
+            activeDays = school.activeDays
+        )
     }
 }

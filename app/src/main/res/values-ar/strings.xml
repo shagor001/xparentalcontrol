@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">التحكم الأبوي X</string>
+    <string name="select_language">اختر اللغة</string>
+    <string name="choose_app_language">اختر لغتك المفضلة للتطبيق:</string>
+    <string name="continue_btn">متابعة</string>
+    <string name="english">English (الإنجليزية)</string>
+    <string name="bangla">বাংলা (البنغالية)</string>
+    <string name="hindi">हिन्दी (الهندية)</string>
+    <string name="urdu">اردو (الأوردية)</string>
+    <string name="arabic">العربية</string>
+    <string name="spanish">Español (الإسبانية)</string>
+</resources>
