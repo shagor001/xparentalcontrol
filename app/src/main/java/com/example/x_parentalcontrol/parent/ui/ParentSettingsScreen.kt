@@ -1058,52 +1058,6 @@ fun ParentSettingsScreen(
                         trailingValue = currentThemeDisplay,
                         onClick = { showAppearanceSheet = true }
                     )
-
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        thickness = 1.dp,
-                        color = AppDesignTokens.SubtleDivider
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showConfirmPruneDialog = true }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(AppDesignTokens.MutedSurface),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CleaningServices,
-                                contentDescription = null,
-                                tint = AppDesignTokens.Primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(id = R.string.prune_old_logs_now),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = AppDesignTokens.Primary
-                            )
-                            if (!pruneStatusMessage.isNullOrBlank()) {
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = pruneStatusMessage,
-                                    fontSize = 12.sp,
-                                    color = AppDesignTokens.Success
-                                )
-                            }
-                        }
-                    }
                 }
             }
 
