@@ -10,6 +10,51 @@
     <string name="arabic">العربية (Arabic)</string>
     <string name="spanish">Español (Spanish)</string>
 
+    <!-- Bottom Navigation Bar -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_messaging">Messaging</string>
+    <string name="nav_calls">Calls</string>
+    <string name="nav_gallery">Gallery</string>
+    <string name="nav_remote">Remote</string>
+
+    <!-- Home Dashboard -->
+    <string name="activity_monitors">Activity Monitors</string>
+    <string name="recent_activity_feed">Recent Activity Feed</string>
+    <string name="sms_messages_tile">SMS MESSAGES</string>
+    <string name="call_logs_tile">CALL LOGS</string>
+    <string name="instant_messaging_tile">INSTANT MESSAGING</string>
+    <string name="pictures_tile">PICTURES</string>
+    <string name="visited_websites_tile">VISITED WEBSITES</string>
+    <string name="contacts_tile">CONTACTS</string>
+    <string name="remote_control_tile">REMOTE CONTROL</string>
+    <string name="apps_blocked_tile">APPS BLOCKED</string>
+    <string name="no_connected_device">No Connected Device</string>
+    <string name="pair_a_child_phone">Pair a child phone using QR Code</string>
+
+    <!-- Role Selection -->
+    <string name="tagline">Transparent &amp; Secure Family Protection</string>
+    <string name="parent_console">Parent Console</string>
+    <string name="parent_console_desc">Monitor &amp; manage family devices</string>
+    <string name="parent_console_detail">Configure screen-time limits, set bedtime schedules, block apps, and review real-time activity reports.</string>
+    <string name="continue_as_parent">Continue as Parent</string>
+    <string name="child_device">Child Device</string>
+    <string name="child_device_desc">Protected endpoint &amp; policy enforcer</string>
+    <string name="child_device_detail">Enrolls device with Device Owner protection, applies parent policies, and shows transparent restriction disclosures.</string>
+    <string name="setup_child_device">Setup Child Device</string>
+
+    <!-- Parent Auth / Login -->
+    <string name="welcome_back">Welcome Back</string>
+    <string name="create_family_account">Create Family Account</string>
+    <string name="email_address">Email Address</string>
+    <string name="password">Password</string>
+    <string name="family_name">Family Name (e.g. Das Family)</string>
+    <string name="sign_in">Sign In</string>
+    <string name="register_account">Create Account</string>
+    <string name="dont_have_account">Don\'t have an account? Register</string>
+    <string name="already_have_account">Already have an account? Sign In</string>
+    <string name="forgot_password">Forgot Password?</string>
+    <string name="switch_mode_back">Switch Mode / Back</string>
+
     <!-- Account & Settings Screen -->
     <string name="account_and_settings">Account &amp; Settings</string>
     <string name="parent_account_profile">Parent Account Profile</string>
@@ -29,4 +74,25 @@
     <string name="install_latest_update">Install Latest Update</string>
     <string name="update_available">Update Available</string>
     <string name="log_out_parent_account">Log Out of Parent Account</string>
+
+    <!-- Call Logs & History -->
+    <string name="call_logs_header">Call Logs &amp; History</string>
+    <string name="filter_all">All</string>
+    <string name="filter_incoming">Incoming</string>
+    <string name="filter_outgoing">Outgoing</string>
+    <string name="filter_missed">Missed</string>
+    <string name="search_contact_phone">Search contact name or phone number...</string>
+
+    <!-- Photo Gallery -->
+    <string name="photo_gallery_header">Photo Gallery &amp; Media</string>
+    <string name="filter_all_photos">All Photos</string>
+    <string name="filter_camera">Camera</string>
+    <string name="filter_screenshots">Screenshots</string>
+    <string name="filter_downloads">Downloads</string>
+
+    <!-- Remote Control -->
+    <string name="remote_control_header">Remote Control</string>
+    <string name="tab_actions">📋 Actions</string>
+    <string name="tab_result">📄 Result</string>
+    <string name="get_location_now">GET LOCATION NOW</string>
 </resources>

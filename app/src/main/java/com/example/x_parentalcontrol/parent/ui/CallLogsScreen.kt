@@ -78,6 +78,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.core.model.CallLogItem
 import com.example.x_parentalcontrol.core.utils.MediaDownloadHelper
 import com.example.x_parentalcontrol.ui.components.GuardianEmptyState
@@ -214,7 +216,7 @@ fun CallLogsBody(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         GuardianScreenHeaderCard(
-            title = "Call Logs & History",
+            title = stringResource(id = R.string.call_logs_header),
             subtitle = "${callLogs.size} total call records",
             icon = Icons.Default.Call,
             accentColor = SecondaryAccent,
@@ -224,7 +226,7 @@ fun CallLogsBody(
         GuardianSearchField(
             query = searchQuery,
             onQueryChange = onSearchChange,
-            placeholder = "Search contact name or phone number..."
+            placeholder = stringResource(id = R.string.search_contact_phone)
         )
 
         Row(
@@ -236,25 +238,25 @@ fun CallLogsBody(
             GuardianFilterChip(
                 selected = selectedTypeFilter == "ALL",
                 onClick = { onFilterChange("ALL") },
-                label = "All",
+                label = stringResource(id = R.string.filter_all),
                 accentColor = SecondaryAccent
             )
             GuardianFilterChip(
                 selected = selectedTypeFilter == "INCOMING",
                 onClick = { onFilterChange("INCOMING") },
-                label = "Incoming",
+                label = stringResource(id = R.string.filter_incoming),
                 accentColor = SuccessGreen
             )
             GuardianFilterChip(
                 selected = selectedTypeFilter == "OUTGOING",
                 onClick = { onFilterChange("OUTGOING") },
-                label = "Outgoing",
+                label = stringResource(id = R.string.filter_outgoing),
                 accentColor = SecondaryAccent
             )
             GuardianFilterChip(
                 selected = selectedTypeFilter == "MISSED",
                 onClick = { onFilterChange("MISSED") },
-                label = "Missed",
+                label = stringResource(id = R.string.filter_missed),
                 accentColor = WarningAmber
             )
         }

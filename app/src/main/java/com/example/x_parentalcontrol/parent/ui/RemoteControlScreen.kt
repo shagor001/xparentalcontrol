@@ -88,6 +88,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.res.stringResource
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.core.model.ChildDevice
 import com.example.x_parentalcontrol.core.model.Family
 import com.example.x_parentalcontrol.core.model.RemoteCommand
@@ -237,7 +239,7 @@ fun RemoteControlContent(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         GuardianScreenHeaderCard(
-            title = "Remote Control",
+            title = stringResource(id = R.string.remote_control_header),
             subtitle = "Target: ${device.deviceName.ifBlank { device.model }.ifBlank { "No device" }}",
             icon = Icons.Default.SettingsRemote,
             accentColor = PrimaryAccent,
@@ -334,13 +336,13 @@ fun RemoteControlContent(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 SegmentedTabButton(
-                    title = "Commands",
+                    title = stringResource(id = R.string.tab_actions),
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
                     modifier = Modifier.weight(1f)
                 )
                 SegmentedTabButton(
-                    title = "Results (${commandHistory.size})",
+                    title = "${stringResource(id = R.string.tab_result)} (${commandHistory.size})",
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
                     modifier = Modifier.weight(1f)

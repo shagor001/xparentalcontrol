@@ -68,6 +68,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.x_parentalcontrol.core.firebase.DashboardSummaryCounts
+import androidx.compose.ui.res.stringResource
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.core.model.CallLogItem
 import com.example.x_parentalcontrol.core.model.ChildDevice
 import com.example.x_parentalcontrol.core.model.ContactItem
@@ -462,7 +464,7 @@ fun ParentDashboardScreen(
                     // SECTION 2: Activity Monitors Grid
                     item {
                         SectionHeaderRow(
-                            title = "Activity Monitors",
+                            title = stringResource(id = R.string.activity_monitors),
                             trailing = "Live Sync"
                         )
 
@@ -477,7 +479,7 @@ fun ParentDashboardScreen(
                                     modifier = Modifier.weight(1f),
                                     accentColor = Color(0xFF0EA5E9),
                                     count = "$unreadSmsCount",
-                                    label = "SMS Messages",
+                                    label = stringResource(id = R.string.sms_messages_tile),
                                     subtitle = "${smsLogs.size} total",
                                     icon = Icons.AutoMirrored.Filled.Message,
                                     badgeCount = unreadSmsCount,
@@ -492,7 +494,7 @@ fun ParentDashboardScreen(
                                     modifier = Modifier.weight(1f),
                                     accentColor = SecondaryAccent,
                                     count = "$unreadCallCount",
-                                    label = "Call Logs",
+                                    label = stringResource(id = R.string.call_logs_tile),
                                     subtitle = "$totalCallCount records",
                                     icon = Icons.Default.Call,
                                     badgeCount = unreadCallCount,
@@ -511,7 +513,7 @@ fun ParentDashboardScreen(
                                     modifier = Modifier.weight(1f),
                                     accentColor = RefNeonPink,
                                     count = "$unreadSocialCount",
-                                    label = "Instant Messaging",
+                                    label = stringResource(id = R.string.instant_messaging_tile),
                                     subtitle = "${socialLogs.size} logs",
                                     icon = Icons.Default.Forum,
                                     badgeCount = unreadSocialCount,
@@ -526,7 +528,7 @@ fun ParentDashboardScreen(
                                     modifier = Modifier.weight(1f),
                                     accentColor = WarningAmber,
                                     count = "$unreadPhotoCount",
-                                    label = "Photos & Media",
+                                    label = stringResource(id = R.string.pictures_tile),
                                     subtitle = "$totalPhotoCount items",
                                     icon = Icons.Default.Image,
                                     badgeCount = unreadPhotoCount,
@@ -545,7 +547,7 @@ fun ParentDashboardScreen(
                                     modifier = Modifier.weight(1f),
                                     accentColor = SuccessGreen,
                                     count = "$unreadWebCount",
-                                    label = "Visited Websites",
+                                    label = stringResource(id = R.string.visited_websites_tile),
                                     subtitle = "$totalWebCount visits",
                                     icon = Icons.Default.Language,
                                     badgeCount = unreadWebCount,
@@ -559,7 +561,7 @@ fun ParentDashboardScreen(
                                     modifier = Modifier.weight(1f),
                                     accentColor = Color(0xFF60A5FA),
                                     count = "$unreadContactCount",
-                                    label = "Contacts",
+                                    label = stringResource(id = R.string.contacts_tile),
                                     subtitle = "$totalContactCount saved",
                                     icon = Icons.Default.Contacts,
                                     badgeCount = unreadContactCount,
@@ -578,7 +580,7 @@ fun ParentDashboardScreen(
                                     modifier = Modifier.weight(1f),
                                     accentColor = PrimaryAccent,
                                     count = "$totalCommandCount",
-                                    label = "Remote Control",
+                                    label = stringResource(id = R.string.remote_control_tile),
                                     subtitle = "Camera, audio & ring",
                                     icon = Icons.Default.SettingsRemote,
                                     onClick = {
@@ -1044,11 +1046,11 @@ private fun GuardianBottomNavBar(
     onSelect: (Int) -> Unit
 ) {
     val navItems = listOf(
-        Triple(0, "Dashboard", Icons.Default.Dashboard) to 0,
-        Triple(1, "Messaging", Icons.Default.Forum) to unreadSocialCount,
-        Triple(2, "Calls", Icons.Default.Call) to unreadCallCount,
-        Triple(3, "Gallery", Icons.Default.Image) to unreadPhotoCount,
-        Triple(4, "Remote", Icons.Default.SettingsRemote) to 0
+        Triple(0, stringResource(id = R.string.nav_dashboard), Icons.Default.Dashboard) to 0,
+        Triple(1, stringResource(id = R.string.nav_messaging), Icons.Default.Forum) to unreadSocialCount,
+        Triple(2, stringResource(id = R.string.nav_calls), Icons.Default.Call) to unreadCallCount,
+        Triple(3, stringResource(id = R.string.nav_gallery), Icons.Default.Image) to unreadPhotoCount,
+        Triple(4, stringResource(id = R.string.nav_remote), Icons.Default.SettingsRemote) to 0
     )
 
     Surface(

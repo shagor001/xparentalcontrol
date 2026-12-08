@@ -10,6 +10,47 @@
     <string name="arabic">العربية (Árabe)</string>
     <string name="spanish">Español</string>
 
+    <string name="nav_dashboard">Inicio</string>
+    <string name="nav_messaging">Mensajes</string>
+    <string name="nav_calls">Llamadas</string>
+    <string name="nav_gallery">Galería</string>
+    <string name="nav_remote">Remoto</string>
+
+    <string name="activity_monitors">Monitores de Actividad</string>
+    <string name="recent_activity_feed">Feeds de Actividad Reciente</string>
+    <string name="sms_messages_tile">MENSAJES SMS</string>
+    <string name="call_logs_tile">HISTORIAL DE LLAMADAS</string>
+    <string name="instant_messaging_tile">MENSAJERÍA INSTANTÁNEA</string>
+    <string name="pictures_tile">FOTOS Y MULTIMEDIA</string>
+    <string name="visited_websites_tile">SITIOS WEB VISITADOS</string>
+    <string name="contacts_tile">CONTACTOS</string>
+    <string name="remote_control_tile">CONTROL REMOTO</string>
+    <string name="apps_blocked_tile">APLICACIONES BLOQUEADAS</string>
+    <string name="no_connected_device">Sin Dispositivo Conectado</string>
+    <string name="pair_a_child_phone">Vincular teléfono de hijo con código QR</string>
+
+    <string name="tagline">Protección Familiar Transparente y Segura</string>
+    <string name="parent_console">Consola de Padres</string>
+    <string name="parent_console_desc">Supervisar y gestionar dispositivos familiares</string>
+    <string name="parent_console_detail">Configura límites de tiempo en pantalla, horarios de descanso y bloquea aplicaciones.</string>
+    <string name="continue_as_parent">Continuar como Padre</string>
+    <string name="child_device">Dispositivo del Hijo</string>
+    <string name="child_device_desc">Dispositivo protegido y ejecutor de políticas</string>
+    <string name="child_device_detail">Registra el dispositivo con protección del propietario y aplica restricciones.</string>
+    <string name="setup_child_device">Configurar Dispositivo del Hijo</string>
+
+    <string name="welcome_back">Bienvenido de Nuevo</string>
+    <string name="create_family_account">Crear Cuenta de Familia</string>
+    <string name="email_address">Correo Electrónico</string>
+    <string name="password">Contraseña</string>
+    <string name="family_name">Nombre de la Familia</string>
+    <string name="sign_in">Iniciar Sesión</string>
+    <string name="register_account">Crear Cuenta</string>
+    <string name="dont_have_account">¿No tienes cuenta? Regístrate</string>
+    <string name="already_have_account">¿Ya tienes cuenta? Inicia Sesión</string>
+    <string name="forgot_password">¿Olvidaste tu contraseña?</string>
+    <string name="switch_mode_back">Cambiar Modo / Volver</string>
+
     <string name="account_and_settings">Cuenta y Configuración</string>
     <string name="parent_account_profile">Perfil de Cuenta de Padre</string>
     <string name="family_id_fmt">ID: %1$s</string>
@@ -28,4 +69,22 @@
     <string name="install_latest_update">Instalar Última Actualización</string>
     <string name="update_available">Actualización Disponible</string>
     <string name="log_out_parent_account">Cerrar Sesión</string>
+
+    <string name="call_logs_header">Historial de Llamadas</string>
+    <string name="filter_all">Todos</string>
+    <string name="filter_incoming">Entrantes</string>
+    <string name="filter_outgoing">Salientes</string>
+    <string name="filter_missed">Perdidas</string>
+    <string name="search_contact_phone">Buscar contacto o teléfono...</string>
+
+    <string name="photo_gallery_header">Galería de Fotos y Multimedia</string>
+    <string name="filter_all_photos">Todas las Fotos</string>
+    <string name="filter_camera">Cámara</string>
+    <string name="filter_screenshots">Capturas</string>
+    <string name="filter_downloads">Descargas</string>
+
+    <string name="remote_control_header">Control Remoto</string>
+    <string name="tab_actions">📋 Acciones</string>
+    <string name="tab_result">📄 Resultados</string>
+    <string name="get_location_now">OBTENER UBICACIÓN AHORA</string>
 </resources>

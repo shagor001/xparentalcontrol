@@ -61,6 +61,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.res.stringResource
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.core.model.PhotoLogItem
 import com.example.x_parentalcontrol.core.utils.MediaDownloadHelper
 import com.example.x_parentalcontrol.ui.components.GuardianEmptyState
@@ -299,7 +301,7 @@ fun PhotoGalleryBody(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         GuardianScreenHeaderCard(
-            title = "Photo Gallery & Media",
+            title = stringResource(id = R.string.photo_gallery_header),
             subtitle = "${photos.size} photos & screenshots synced",
             icon = Icons.Default.Image,
             accentColor = WarningAmber,
@@ -315,25 +317,25 @@ fun PhotoGalleryBody(
             GuardianFilterChip(
                 selected = selectedFilter == "ALL",
                 onClick = { onFilterChange("ALL") },
-                label = "All Photos",
+                label = stringResource(id = R.string.filter_all_photos),
                 accentColor = WarningAmber
             )
             GuardianFilterChip(
                 selected = selectedFilter == "CAMERA",
                 onClick = { onFilterChange("CAMERA") },
-                label = "Camera",
+                label = stringResource(id = R.string.filter_camera),
                 accentColor = WarningAmber
             )
             GuardianFilterChip(
                 selected = selectedFilter == "SCREENSHOT",
                 onClick = { onFilterChange("SCREENSHOT") },
-                label = "Screenshots",
+                label = stringResource(id = R.string.filter_screenshots),
                 accentColor = WarningAmber
             )
             GuardianFilterChip(
                 selected = selectedFilter == "DOWNLOAD",
                 onClick = { onFilterChange("DOWNLOAD") },
-                label = "Downloads",
+                label = stringResource(id = R.string.filter_downloads),
                 accentColor = WarningAmber
             )
         }

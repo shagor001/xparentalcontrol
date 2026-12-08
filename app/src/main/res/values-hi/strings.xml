@@ -10,6 +10,47 @@
     <string name="arabic">العربية (अरबी)</string>
     <string name="spanish">Español (स्पैनिश)</string>
 
+    <string name="nav_dashboard">डैशबोर्ड</string>
+    <string name="nav_messaging">मैसेजिंग</string>
+    <string name="nav_calls">कॉल</string>
+    <string name="nav_gallery">गैलरी</string>
+    <string name="nav_remote">रिमोट</string>
+
+    <string name="activity_monitors">गतिविधि मॉनिटर</string>
+    <string name="recent_activity_feed">हाल की गतिविधि फीड</string>
+    <string name="sms_messages_tile">एसएमएस संदेश</string>
+    <string name="call_logs_tile">कॉल लॉग</string>
+    <string name="instant_messaging_tile">इन्स्टेंट मैसेजिंग</string>
+    <string name="pictures_tile">चित्र और मीडिया</string>
+    <string name="visited_websites_tile">विज़िट की गई वेबसाइटें</string>
+    <string name="contacts_tile">संपर्क</string>
+    <string name="remote_control_tile">रिमोट कंट्रोल</string>
+    <string name="apps_blocked_tile">ब्लॉक किए गए ऐप</string>
+    <string name="no_connected_device">कोई कनेक्टेड डिवाइस नहीं</string>
+    <string name="pair_a_child_phone">QR कोड से चाइल्ड फोन जोड़ें</string>
+
+    <string name="tagline">पारदर्शी और सुरक्षित पारिवारिक सुरक्षा</string>
+    <string name="parent_console">अभिभावक कंसोल</string>
+    <string name="parent_console_desc">पारिवारिक डिवाइस मॉनिटर करें</string>
+    <string name="parent_console_detail">स्क्रीन-टाइम सीमा, बेडटाइम शेड्यूल, ऐप ब्लॉक और रिपोर्ट प्रबंधित करें।</string>
+    <string name="continue_as_parent">अभिभावक के रूप में आगे बढ़ें</string>
+    <string name="child_device">चाइल्ड डिवाइस</string>
+    <string name="child_device_desc">सुरक्षित डिवाइस और नीति प्रवर्तक</string>
+    <string name="child_device_detail">डिवाइस स्वामी सुरक्षा के साथ बच्चा फ़ोन नामांकित करता है।</string>
+    <string name="setup_child_device">चाइल्ड डिवाइस सेटअप करें</string>
+
+    <string name="welcome_back">वापसी पर स्वागत है</string>
+    <string name="create_family_account">फैमिली अकाउंट बनाएं</string>
+    <string name="email_address">ईमेल पता</string>
+    <string name="password">पासवर्ड</string>
+    <string name="family_name">फैमिली नाम</string>
+    <string name="sign_in">साइन इन करें</string>
+    <string name="register_account">अकाउंट बनाएं</string>
+    <string name="dont_have_account">अकाउंट नहीं है? रजिस्टर करें</string>
+    <string name="already_have_account">अकाउंट है? साइन इन करें</string>
+    <string name="forgot_password">पासवर्ड भूल गए?</string>
+    <string name="switch_mode_back">मोड बदलें / वापस</string>
+
     <string name="account_and_settings">खाता और सेटिंग्स</string>
     <string name="parent_account_profile">अभिभावक खाता प्रोफ़ाइल</string>
     <string name="family_id_fmt">आईडी: %1$s</string>
@@ -28,4 +69,22 @@
     <string name="install_latest_update">नवीनतम अपडेट इंस्टॉल करें</string>
     <string name="update_available">अपडेट उपलब्ध है</string>
     <string name="log_out_parent_account">लॉग आउट करें</string>
+
+    <string name="call_logs_header">कॉल लॉग और इतिहास</string>
+    <string name="filter_all">सभी</string>
+    <string name="filter_incoming">इनकमिंग</string>
+    <string name="filter_outgoing">आउटगोइंग</string>
+    <string name="filter_missed">मिस कॉल</string>
+    <string name="search_contact_phone">नाम या फ़ोन नंबर खोजें...</string>
+
+    <string name="photo_gallery_header">फोटो गैलरी और मीडिया</string>
+    <string name="filter_all_photos">सभी तस्वीरें</string>
+    <string name="filter_camera">कैमरा</string>
+    <string name="filter_screenshots">स्क्रीनशॉट</string>
+    <string name="filter_downloads">डाउनलोड</string>
+
+    <string name="remote_control_header">रिमोट कंट्रोल</string>
+    <string name="tab_actions">📋 कार्य</string>
+    <string name="tab_result">📄 परिणाम</string>
+    <string name="get_location_now">अभी स्थान प्राप्त करें</string>
 </resources>

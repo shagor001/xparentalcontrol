@@ -10,6 +10,52 @@
     <string name="arabic">العربية (আরবি)</string>
     <string name="spanish">Español (স্প্যানিশ)</string>
 
+    <!-- Bottom Navigation Bar -->
+    <string name="nav_dashboard">ড্যাশবোর্ড</string>
+    <string name="nav_messaging">মেসেজিং</string>
+    <string name="nav_calls">কলস</string>
+    <string name="nav_gallery">গ্যালারি</string>
+    <string name="nav_remote">রিমোট</string>
+
+    <!-- Home Dashboard -->
+    <string name="activity_monitors">অ্যাক্টিভিটি মনিটর</string>
+    <string name="recent_activity_feed">সাম্প্রতিক অ্যাক্টিভিটি ফিড</string>
+    <string name="sms_messages_tile">এসএমএস বার্তা</string>
+    <string name="call_logs_tile">কল লগস</string>
+    <string name="instant_messaging_tile">ইনস্ট্যান্ট মেসেজিং</string>
+    <string name="pictures_tile">ছবি ও মিডিয়া</string>
+    <string name="visited_websites_tile">ভিজিট করা ওয়েবসাইট</string>
+    <string name="contacts_tile">যোগাযোগের তালিকা</string>
+    <string name="remote_control_tile">রিমোট কন্ট্রোল</string>
+    <string name="apps_blocked_tile">ব্লক করা অ্যাপস</string>
+    <string name="no_connected_device">সংযুক্ত কোনো ডিভাইস নেই</string>
+    <string name="pair_a_child_phone">QR কোড দিয়ে চাইল্ড ফোন যুক্ত করুন</string>
+
+    <!-- Role Selection -->
+    <string name="tagline">স্বচ্ছ ও নিরাপদ পারিবারিক সুরক্ষা</string>
+    <string name="parent_console">প্যারেন্ট কনসোল</string>
+    <string name="parent_console_desc">পারিবারিক ডিভাইস মনিটর ও নিয়ন্ত্রণ করুন</string>
+    <string name="parent_console_detail">স্ক্রিন-টাইম সীমা, বেডটাইম শিডিউল, অ্যাপ ব্লক এবং রিয়েল-টাইম রিপোর্ট পরিচালনা করুন।</string>
+    <string name="continue_as_parent">অভিভাবক হিসেবে এগিয়ে যান</string>
+    <string name="child_device">চাইল্ড ডিভাইস</string>
+    <string name="child_device_desc">সুরক্ষিত ডিভাইস ও নীতি প্রয়োগকারী</string>
+    <string name="child_device_detail">ডিভাইস ওনার সুরক্ষা সহ চাইল্ড ফোন এনরোল করে এবং প্যারেন্ট নীতি প্রয়োগ করে।</string>
+    <string name="setup_child_device">চাইল্ড ডিভাইস সেটআপ করুন</string>
+
+    <!-- Parent Auth / Login -->
+    <string name="welcome_back">স্বাগতম</string>
+    <string name="create_family_account">ফ্যামিলি অ্যাকাউন্ট তৈরি করুন</string>
+    <string name="email_address">ইমেইল ঠিকানা</string>
+    <string name="password">পাসওয়ার্ড</string>
+    <string name="family_name">ফ্যামিলি নাম (যেমন: দাস ফ্যামিলি)</string>
+    <string name="sign_in">সাইন ইন করুন</string>
+    <string name="register_account">অ্যাকাউন্ট তৈরি করুন</string>
+    <string name="dont_have_account">অ্যাকাউন্ট নেই? রেজিস্ট্রেশন করুন</string>
+    <string name="already_have_account">অ্যাকাউন্ট আছে? সাইন ইন করুন</string>
+    <string name="forgot_password">পাসওয়ার্ড ভুলে গেছেন?</string>
+    <string name="switch_mode_back">মোড পরিবর্তন / পেছনে যান</string>
+
+    <!-- Account & Settings Screen -->
     <string name="account_and_settings">অ্যাকাউন্ট ও সেটিংস</string>
     <string name="parent_account_profile">প্যারেন্ট অ্যাকাউন্ট প্রোফাইল</string>
     <string name="family_id_fmt">আইডি: %1$s</string>
@@ -28,4 +74,25 @@
     <string name="install_latest_update">সর্বশেষ আপডেট ইনস্টল করুন</string>
     <string name="update_available">আপডেট পাওয়া গেছে</string>
     <string name="log_out_parent_account">প্যারেন্ট অ্যাকাউন্ট থেকে লগ আউট করুন</string>
+
+    <!-- Call Logs & History -->
+    <string name="call_logs_header">কল লগস ও ইতিহাস</string>
+    <string name="filter_all">সব</string>
+    <string name="filter_incoming">ইনকামিং</string>
+    <string name="filter_outgoing">আউটগোয়িং</string>
+    <string name="filter_missed">মিসড</string>
+    <string name="search_contact_phone">নাম বা ফোন নম্বর অনুসন্ধান করুন...</string>
+
+    <!-- Photo Gallery -->
+    <string name="photo_gallery_header">ফটো গ্যালারি ও মিডিয়া</string>
+    <string name="filter_all_photos">সব ছবি</string>
+    <string name="filter_camera">ক্যামেরা</string>
+    <string name="filter_screenshots">স্ক্রিনশট</string>
+    <string name="filter_downloads">ডাউনলোড</string>
+
+    <!-- Remote Control -->
+    <string name="remote_control_header">রিমোট কন্ট্রোল</string>
+    <string name="tab_actions">📋 অ্যাকশন</string>
+    <string name="tab_result">📄 ফলাফল</string>
+    <string name="get_location_now">এখনই অবস্থান পান</string>
 </resources>

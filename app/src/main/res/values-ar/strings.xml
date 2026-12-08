@@ -10,6 +10,47 @@
     <string name="arabic">العربية</string>
     <string name="spanish">Español (الإسبانية)</string>
 
+    <string name="nav_dashboard">الرئيسية</string>
+    <string name="nav_messaging">الرسائل</string>
+    <string name="nav_calls">المكالمات</string>
+    <string name="nav_gallery">الاستوديو</string>
+    <string name="nav_remote">التحكم</string>
+
+    <string name="activity_monitors">مراقبة النشاط</string>
+    <string name="recent_activity_feed">سجل النشاط الحديث</string>
+    <string name="sms_messages_tile">الرسائل النصية</string>
+    <string name="call_logs_tile">سجل المكالمات</string>
+    <string name="instant_messaging_tile">الرسائل الفورية</string>
+    <string name="pictures_tile">الصور والوسائط</string>
+    <string name="visited_websites_tile">المواقع المزارة</string>
+    <string name="contacts_tile">جهات الاتصال</string>
+    <string name="remote_control_tile">التحكم عن بُعد</string>
+    <string name="apps_blocked_tile">التطبيقات المحظورة</string>
+    <string name="no_connected_device">لا يوجد جهاز متصل</string>
+    <string name="pair_a_child_phone">إقران هاتف طفل بلمسة واحدة</string>
+
+    <string name="tagline">حماية عائلية آمنة وشفافة</string>
+    <string name="parent_console">لوحة تحكم الوالدين</string>
+    <string name="parent_console_desc">مراقبة وإدارة أجهزة العائلة</string>
+    <string name="parent_console_detail">ضبط حدود وقت الشاشة، وجداول النوم، وحظر التطبيقات.</string>
+    <string name="continue_as_parent">المتابعة كولي أمر</string>
+    <string name="child_device">جهاز الطفل</string>
+    <string name="child_device_desc">جهاز محمي ومطبق للسياسات</string>
+    <string name="child_device_detail">يسجل الهاتف بحماية مالك الجهاز ويطبق السياسات الأبوية.</string>
+    <string name="setup_child_device">إعداد جهاز الطفل</string>
+
+    <string name="welcome_back">مرحبًا بعودتك</string>
+    <string name="create_family_account">إنشاء حساب عائلة</string>
+    <string name="email_address">البريد الإلكتروني</string>
+    <string name="password">كلمة المرور</string>
+    <string name="family_name">اسم العائلة</string>
+    <string name="sign_in">تسجيل الدخول</string>
+    <string name="register_account">إنشاء حساب</string>
+    <string name="dont_have_account">ليس لديك حساب؟ سجل الآن</string>
+    <string name="already_have_account">لديك حساب بالفعل؟ سجل الدخول</string>
+    <string name="forgot_password">نسيت كلمة المرور؟</string>
+    <string name="switch_mode_back">تغيير النمط / رجوع</string>
+
     <string name="account_and_settings">الحساب والإعدادات</string>
     <string name="parent_account_profile">ملف حساب الوالدين</string>
     <string name="family_id_fmt">المعرف: %1$s</string>
@@ -28,4 +69,22 @@
     <string name="install_latest_update">تثبيت أحدث تحديث</string>
     <string name="update_available">تحديث متاح</string>
     <string name="log_out_parent_account">تسجيل الخروج</string>
+
+    <string name="call_logs_header">سجل المكالمات والتعليمات</string>
+    <string name="filter_all">الكل</string>
+    <string name="filter_incoming">الواردة</string>
+    <string name="filter_outgoing">الصادرة</string>
+    <string name="filter_missed">الفائتة</string>
+    <string name="search_contact_phone">البحث عن اسم أو رقم...</string>
+
+    <string name="photo_gallery_header">الصور والوسائط</string>
+    <string name="filter_all_photos">جميع الصور</string>
+    <string name="filter_camera">الكاميرا</string>
+    <string name="filter_screenshots">لقطات الشاشة</string>
+    <string name="filter_downloads">التنزيلات</string>
+
+    <string name="remote_control_header">التحكم عن بُعد</string>
+    <string name="tab_actions">📋 الأوامر</string>
+    <string name="tab_result">📄 النتائج</string>
+    <string name="get_location_now">احصل على الموقع الآن</string>
 </resources>

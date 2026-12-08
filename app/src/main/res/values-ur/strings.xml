@@ -10,6 +10,47 @@
     <string name="arabic">العربية (عربی)</string>
     <string name="spanish">Español (ہسپانوی)</string>
 
+    <string name="nav_dashboard">ڈیش بورڈ</string>
+    <string name="nav_messaging">میسجنگ</string>
+    <string name="nav_calls">کالز</string>
+    <string name="nav_gallery">گیلری</string>
+    <string name="nav_remote">ریموٹ</string>
+
+    <string name="activity_monitors">سرگرمی مانیٹر</string>
+    <string name="recent_activity_feed">حالیہ سرگرمی فیڈ</string>
+    <string name="sms_messages_tile">ایس ایم ایس پیغامات</string>
+    <string name="call_logs_tile">کال لاگز</string>
+    <string name="instant_messaging_tile">فوری میسجنگ</string>
+    <string name="pictures_tile">تصاویر اور میڈیا</string>
+    <string name="visited_websites_tile">وزٹ کردہ ویب سائٹس</string>
+    <string name="contacts_tile">رابطے</string>
+    <string name="remote_control_tile">ریموٹ کنٹرول</string>
+    <string name="apps_blocked_tile">بلاک شدہ ایپس</string>
+    <string name="no_connected_device">کوئی منسلک آلہ نہیں</string>
+    <string name="pair_a_child_phone">QR کوڈ کے ذریعے بچہ فون منسلک کریں</string>
+
+    <string name="tagline">شفاف اور محفوظ خاندانی تحفظ</string>
+    <string name="parent_console">والدین کا کنٹرول کنسول</string>
+    <string name="parent_console_desc">خاندانی آلات کی نگرانی اور انتظام کریں</string>
+    <string name="parent_console_detail">اسکرین وقت کی حدود، سونے کے اوقات کا شیڈول، اور سرگرمی کی رپورٹس مرتب کریں۔</string>
+    <string name="continue_as_parent">والدین کے طور پر آگے بڑھیں</string>
+    <string name="child_device">بچہ کا آلہ</string>
+    <string name="child_device_desc">محفوظ آلہ اور پالیسی کا اطلاق</string>
+    <string name="child_device_detail">والدین کی پالیسیوں کا اطلاق کرتا ہے اور شفاف انکشافات دکھاتا ہے۔</string>
+    <string name="setup_child_device">بچہ کا آلہ سیٹ اپ کریں</string>
+
+    <string name="welcome_back">خوش آمدید</string>
+    <string name="create_family_account">فیملی اکاؤنٹ بنائیں</string>
+    <string name="email_address">ای میل ایڈریس</string>
+    <string name="password">پاس ورڈ</string>
+    <string name="family_name">فیملی کا نام</string>
+    <string name="sign_in">سائن ان کریں</string>
+    <string name="register_account">اکاؤنٹ بنائیں</string>
+    <string name="dont_have_account">اکاؤنٹ نہیں ہے؟ رجسٹر کریں</string>
+    <string name="already_have_account">اکاؤنٹ ہے؟ سائن ان کریں</string>
+    <string name="forgot_password">پاس ورڈ بھول گئے؟</string>
+    <string name="switch_mode_back">تبدیلی موڈ / واپس</string>
+
     <string name="account_and_settings">اکاؤنٹ اور ترتیبات</string>
     <string name="parent_account_profile">والدین کا اکاؤنٹ پروفائل</string>
     <string name="family_id_fmt">آئی ڈی: %1$s</string>
@@ -28,4 +69,22 @@
     <string name="install_latest_update">تازہ ترین اپڈیٹ انسٹال کریں</string>
     <string name="update_available">اپڈیٹ دستیاب ہے</string>
     <string name="log_out_parent_account">لاگ آؤٹ کریں</string>
+
+    <string name="call_logs_header">کال لاگز اور ہسٹری</string>
+    <string name="filter_all">تمام</string>
+    <string name="filter_incoming">آنے والی</string>
+    <string name="filter_outgoing">جانے والی</string>
+    <string name="filter_missed">مسڈ</string>
+    <string name="search_contact_phone">نام یا فون نمبر تلاش کریں...</string>
+
+    <string name="photo_gallery_header">تصاویر کی گیلری اور میڈیا</string>
+    <string name="filter_all_photos">تمام تصاویر</string>
+    <string name="filter_camera">کیمرا</string>
+    <string name="filter_screenshots">اسکرین شاٹس</string>
+    <string name="filter_downloads">ڈاؤن لوڈز</string>
+
+    <string name="remote_control_header">ریموٹ کنٹرول</string>
+    <string name="tab_actions">📋 اقدامات</string>
+    <string name="tab_result">📄 نتائج</string>
+    <string name="get_location_now">ابھی لوکیشن حاصل کریں</string>
 </resources>
