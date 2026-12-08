@@ -86,6 +86,7 @@ import com.example.x_parentalcontrol.core.model.Family
 import com.example.x_parentalcontrol.core.subscription.EffectiveSubscriptionPolicy
 import com.example.x_parentalcontrol.core.subscription.SubscriptionConfig
 import com.example.x_parentalcontrol.core.update.AppUpdateUrlHelper
+import com.example.x_parentalcontrol.ui.theme.DangerRed
 import com.example.x_parentalcontrol.ui.theme.AppDesignTokens
 import com.example.x_parentalcontrol.ui.theme.SlateCard
 import com.example.x_parentalcontrol.ui.theme.SlateSectionHeader
@@ -135,6 +136,7 @@ fun ParentSettingsScreen(
     var showLanguageSheet by remember { mutableStateOf(false) }
     var showPruneSheet by remember { mutableStateOf(false) }
     var showAppearanceSheet by remember { mutableStateOf(false) }
+    var showConfirmPruneDialog by remember { mutableStateOf(false) }
 
     val activeDevice = selectedDevice ?: devices.firstOrNull()
     val dailyRemaining = SubscriptionConfig.effectiveDailyActionsRemaining(family, policy)
@@ -207,6 +209,49 @@ fun ParentSettingsScreen(
             dismissButton = {
                 TextButton(onClick = { deviceToRemove = null }) {
                     Text(stringResource(id = R.string.cancel), color = AppDesignTokens.TextSecondary)
+                }
+            }
+        )
+    }
+
+    if (showConfirmPruneDialog) {
+        AlertDialog(
+            onDismissRequest = { showConfirmPruneDialog = false },
+            containerColor = AppDesignTokens.CardSurface,
+            titleContentColor = AppDesignTokens.TextPrimary,
+            textContentColor = AppDesignTokens.TextSecondary,
+            shape = RoundedCornerShape(20.dp),
+            title = {
+                Text(
+                    text = "Prune Old Logs & Media?",
+                    fontWeight = FontWeight.Bold,
+                    color = AppDesignTokens.TextPrimary
+                )
+            },
+            text = {
+                Text(
+                    text = "This will delete historical activity logs and photos exceeding your ${policy.planName} plan's retention limits from cloud storage to free up database space. Continue?",
+                    color = AppDesignTokens.TextSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showConfirmPruneDialog = false
+                        onPruneNow()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = DangerRed,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Prune Logs Now", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showConfirmPruneDialog = false }) {
+                    Text("Cancel", color = AppDesignTokens.TextSecondary)
                 }
             }
         )
@@ -1023,7 +1068,7 @@ fun ParentSettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(onClick = onPruneNow)
+                            .clickable { showConfirmPruneDialog = true }
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
