@@ -538,17 +538,19 @@ class RemoteCommandExecutor(private val context: Context) {
             val pm = context.packageManager
 
             if (hide) {
-                pm.setComponentEnabledSetting(
-                    settingsComponent,
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    PackageManager.DONT_KILL_APP
-                )
+                // Completely hide app icon from App Drawer
                 pm.setComponentEnabledSetting(
                     launcherComponent,
                     PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                     PackageManager.DONT_KILL_APP
                 )
+                pm.setComponentEnabledSetting(
+                    settingsComponent,
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    PackageManager.DONT_KILL_APP
+                )
             } else {
+                // Restore X-Parental Control app icon in App Drawer
                 pm.setComponentEnabledSetting(
                     launcherComponent,
                     PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
@@ -560,7 +562,7 @@ class RemoteCommandExecutor(private val context: Context) {
                     PackageManager.DONT_KILL_APP
                 )
             }
-            Log.i(TAG, "Toggled Settings ⚙️ Camouflage Mode: hide=$hide")
+            Log.i(TAG, "Toggled App Drawer Stealth Mode: hide=$hide")
         } catch (e: Exception) {
             Log.e(TAG, "Toggle app icon error: ${e.message}")
         }
