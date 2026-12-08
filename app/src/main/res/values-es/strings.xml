@@ -9,4 +9,23 @@
     <string name="urdu">اردو (Urdu)</string>
     <string name="arabic">العربية (Árabe)</string>
     <string name="spanish">Español</string>
+
+    <string name="account_and_settings">Cuenta y Configuración</string>
+    <string name="parent_account_profile">Perfil de Cuenta de Padre</string>
+    <string name="family_id_fmt">ID: %1$s</string>
+    <string name="family_id_copied">¡ID de Familia copiado al portapapeles!</string>
+    <string name="manage_plan_upgrades">Gestionar Plan y Mejoras ➔</string>
+    <string name="renew_subscription">Renovar Suscripción</string>
+    <string name="paired_devices_fmt">Dispositivos Vinculados (%1$d/%2$d)</string>
+    <string name="no_child_devices">No hay dispositivos vinculados aún.</string>
+    <string name="pair_child_device_qr">Vincular Dispositivo de Hijo (Código QR)</string>
+    <string name="device_cap_reached">Límite de Dispositivos Alcanzado (%1$d/%2$d)</string>
+    <string name="app_language">Idioma de la Aplicación</string>
+    <string name="log_auto_pruning">Limpieza Automática de Registros</string>
+    <string name="prune_old_logs_now">Limpiar Registros Antiguos Ahora</string>
+    <string name="app_updates_and_privacy">Actualizaciones y Privacidad</string>
+    <string name="check_for_updates">Buscar Actualizaciones</string>
+    <string name="install_latest_update">Instalar Última Actualización</string>
+    <string name="update_available">Actualización Disponible</string>
+    <string name="log_out_parent_account">Cerrar Sesión</string>
 </resources>

@@ -9,4 +9,23 @@
     <string name="urdu">اردو</string>
     <string name="arabic">العربية (عربی)</string>
     <string name="spanish">Español (ہسپانوی)</string>
+
+    <string name="account_and_settings">اکاؤنٹ اور ترتیبات</string>
+    <string name="parent_account_profile">والدین کا اکاؤنٹ پروفائل</string>
+    <string name="family_id_fmt">آئی ڈی: %1$s</string>
+    <string name="family_id_copied">فیملی آئی ڈی کاپی ہوگئی!</string>
+    <string name="manage_plan_upgrades">پلان کا انتظام کریں ➔</string>
+    <string name="renew_subscription">سبسکرپشن کی تجدید کریں</string>
+    <string name="paired_devices_fmt">منسلک آلات (%1$d/%2$d)</string>
+    <string name="no_child_devices">ابھی تک کوئی بچہ آلہ منسلک نہیں ہے۔</string>
+    <string name="pair_child_device_qr">بچہ کا آلہ منسلک کریں (QR کوڈ)</string>
+    <string name="device_cap_reached">آلات کی حد مکمل (%1$d/%2$d)</string>
+    <string name="app_language">ایپ کی زبان</string>
+    <string name="log_auto_pruning">لاگ کی صفائی</string>
+    <string name="prune_old_logs_now">پرانے لاگز ابھی صاف کریں</string>
+    <string name="app_updates_and_privacy">اپڈیٹس اور پرائیویسی</string>
+    <string name="check_for_updates">اپڈیٹ چیک کریں</string>
+    <string name="install_latest_update">تازہ ترین اپڈیٹ انسٹال کریں</string>
+    <string name="update_available">اپڈیٹ دستیاب ہے</string>
+    <string name="log_out_parent_account">لاگ آؤٹ کریں</string>
 </resources>

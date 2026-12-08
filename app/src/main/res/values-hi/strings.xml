@@ -9,4 +9,23 @@
     <string name="urdu">اردو (उर्दू)</string>
     <string name="arabic">العربية (अरबी)</string>
     <string name="spanish">Español (स्पैनिश)</string>
+
+    <string name="account_and_settings">खाता और सेटिंग्स</string>
+    <string name="parent_account_profile">अभिभावक खाता प्रोफ़ाइल</string>
+    <string name="family_id_fmt">आईडी: %1$s</string>
+    <string name="family_id_copied">फैमिली आईडी क्लिपबोर्ड पर कॉपी की गई!</string>
+    <string name="manage_plan_upgrades">प्लान प्रबंधित करें ➔</string>
+    <string name="renew_subscription">सब्सक्रिप्शन नवीनीकृत करें</string>
+    <string name="paired_devices_fmt">जुड़े हुए डिवाइस (%1$d/%2$d)</string>
+    <string name="no_child_devices">अभी तक कोई बच्चा डिवाइस जोड़ा नहीं गया है। QR कोड से जोड़ें।</string>
+    <string name="pair_child_device_qr">चाइल्ड डिवाइस जोड़ें (QR कोड)</string>
+    <string name="device_cap_reached">डिवाइस सीमा पूरी (%1$d/%2$d) — अपग्रेड करें</string>
+    <string name="app_language">ऐप भाषा</string>
+    <string name="log_auto_pruning">लॉग ऑटो-क्लीनिंग</string>
+    <string name="prune_old_logs_now">पुराने लॉग अभी साफ करें</string>
+    <string name="app_updates_and_privacy">ऐप अपडेट और गोपनीयता</string>
+    <string name="check_for_updates">ऐप अपडेट जांचें</string>
+    <string name="install_latest_update">नवीनतम अपडेट इंस्टॉल करें</string>
+    <string name="update_available">अपडेट उपलब्ध है</string>
+    <string name="log_out_parent_account">लॉग आउट करें</string>
 </resources>

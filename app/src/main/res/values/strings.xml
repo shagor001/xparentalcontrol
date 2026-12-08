@@ -9,4 +9,24 @@
     <string name="urdu">اردو (Urdu)</string>
     <string name="arabic">العربية (Arabic)</string>
     <string name="spanish">Español (Spanish)</string>
+
+    <!-- Account & Settings Screen -->
+    <string name="account_and_settings">Account &amp; Settings</string>
+    <string name="parent_account_profile">Parent Account Profile</string>
+    <string name="family_id_fmt">ID: %1$s</string>
+    <string name="family_id_copied">Family ID copied to clipboard!</string>
+    <string name="manage_plan_upgrades">Manage Plan &amp; Upgrades ➔</string>
+    <string name="renew_subscription">Renew Subscription</string>
+    <string name="paired_devices_fmt">Paired Devices (%1$d/%2$d)</string>
+    <string name="no_child_devices">No child devices paired yet. Pair a child phone via QR code below.</string>
+    <string name="pair_child_device_qr">Pair Child Device (QR Code)</string>
+    <string name="device_cap_reached">Device Cap Reached (%1$d/%2$d) — Upgrade</string>
+    <string name="app_language">App Language</string>
+    <string name="log_auto_pruning">Log Auto-Pruning</string>
+    <string name="prune_old_logs_now">Prune Old Logs Now</string>
+    <string name="app_updates_and_privacy">App Updates &amp; Privacy</string>
+    <string name="check_for_updates">Check for App Updates</string>
+    <string name="install_latest_update">Install Latest Update</string>
+    <string name="update_available">Update Available</string>
+    <string name="log_out_parent_account">Log Out of Parent Account</string>
 </resources>

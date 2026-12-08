@@ -9,4 +9,23 @@
     <string name="urdu">اردو (الأوردية)</string>
     <string name="arabic">العربية</string>
     <string name="spanish">Español (الإسبانية)</string>
+
+    <string name="account_and_settings">الحساب والإعدادات</string>
+    <string name="parent_account_profile">ملف حساب الوالدين</string>
+    <string name="family_id_fmt">المعرف: %1$s</string>
+    <string name="family_id_copied">تم نسخ معرف العائلة!</string>
+    <string name="manage_plan_upgrades">إدارة الخطة والترقية ➔</string>
+    <string name="renew_subscription">تجديد الاشتراك</string>
+    <string name="paired_devices_fmt">الأجهزة المقترنة (%1$d/%2$d)</string>
+    <string name="no_child_devices">لم يتم إقران أي أجهزة أطفال بعد.</string>
+    <string name="pair_child_device_qr">إقران جهاز طفل (رمز QR)</string>
+    <string name="device_cap_reached">تم الوصول للحد الأقصى (%1$d/%2$d)</string>
+    <string name="app_language">لغة التطبيق</string>
+    <string name="log_auto_pruning">تنظيف السجلات تلقائيًا</string>
+    <string name="prune_old_logs_now">مسح السجلات القديمة الآن</string>
+    <string name="app_updates_and_privacy">تحديثات التطبيق والخصوصية</string>
+    <string name="check_for_updates">التحقق من التحديثات</string>
+    <string name="install_latest_update">تثبيت أحدث تحديث</string>
+    <string name="update_available">تحديث متاح</string>
+    <string name="log_out_parent_account">تسجيل الخروج</string>
 </resources>

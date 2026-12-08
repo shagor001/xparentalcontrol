@@ -9,4 +9,23 @@
     <string name="urdu">اردو (উর্দু)</string>
     <string name="arabic">العربية (আরবি)</string>
     <string name="spanish">Español (স্প্যানিশ)</string>
+
+    <string name="account_and_settings">অ্যাকাউন্ট ও সেটিংস</string>
+    <string name="parent_account_profile">প্যারেন্ট অ্যাকাউন্ট প্রোফাইল</string>
+    <string name="family_id_fmt">আইডি: %1$s</string>
+    <string name="family_id_copied">ফ্যামিলি আইডি ক্লিপবোর্ডে কপি করা হয়েছে!</string>
+    <string name="manage_plan_upgrades">প্ল্যান ও আপগ্রেড ম্যানেজ করুন ➔</string>
+    <string name="renew_subscription">সাবস্ক্রিপশন নবায়ন করুন</string>
+    <string name="paired_devices_fmt">সংযুক্ত ডিভাইস (%1$d/%2$d)</string>
+    <string name="no_child_devices">এখনও কোনো চাইল্ড ডিভাইস যুক্ত করা হয়নি। নিচে QR কোড দিয়ে যুক্ত করুন।</string>
+    <string name="pair_child_device_qr">চাইল্ড ডিভাইস যুক্ত করুন (QR কোড)</string>
+    <string name="device_cap_reached">ডিভাইস সীমা পূর্ণ (%1$d/%2$d) — আপগ্রেড করুন</string>
+    <string name="app_language">অ্যাপের ভাষা</string>
+    <string name="log_auto_pruning">লগ অটো-ক্লিনিং</string>
+    <string name="prune_old_logs_now">এখনই পুরানো লগ মুছুন</string>
+    <string name="app_updates_and_privacy">অ্যাপ আপডেট ও গোপনীয়তা</string>
+    <string name="check_for_updates">অ্যাপ আপডেট চেক করুন</string>
+    <string name="install_latest_update">সর্বশেষ আপডেট ইনস্টল করুন</string>
+    <string name="update_available">আপডেট পাওয়া গেছে</string>
+    <string name="log_out_parent_account">প্যারেন্ট অ্যাকাউন্ট থেকে লগ আউট করুন</string>
 </resources>

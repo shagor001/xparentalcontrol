@@ -64,6 +64,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.core.model.AppReleaseConfig
 import com.example.x_parentalcontrol.core.model.ChildDevice
 import com.example.x_parentalcontrol.core.model.Family
@@ -194,7 +196,7 @@ fun ParentSettingsScreen(
         topBar = {
             TopAppBar(
                 colors = guardianTopBarColors(),
-                title = { Text("Account & Settings", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(id = R.string.account_and_settings), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -255,7 +257,7 @@ fun ParentSettingsScreen(
 
                             Column {
                                 Text(
-                                    text = parentEmail.ifBlank { "Parent Account" },
+                                    text = parentEmail.ifBlank { stringResource(id = R.string.parent_account_profile) },
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = TextPrimary,
@@ -263,7 +265,7 @@ fun ParentSettingsScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "ID: ${familyId.ifBlank { "DEMO_FAMILY" }}",
+                                    text = stringResource(id = R.string.family_id_fmt, familyId.ifBlank { "DEMO_FAMILY" }),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary,
                                     maxLines = 1,
@@ -277,12 +279,13 @@ fun ParentSettingsScreen(
                             color = SurfaceElevated,
                             border = BorderStroke(1.dp, CardBorder)
                         ) {
+                            val familyIdCopiedStr = stringResource(id = R.string.family_id_copied)
                             IconButton(
                                 onClick = {
                                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                     val clip = android.content.ClipData.newPlainText("Family ID", familyId.ifBlank { "DEMO_FAMILY" })
                                     clipboard.setPrimaryClip(clip)
-                                    android.widget.Toast.makeText(context, "Family ID copied to clipboard!", android.widget.Toast.LENGTH_SHORT).show()
+                                    android.widget.Toast.makeText(context, familyIdCopiedStr, android.widget.Toast.LENGTH_SHORT).show()
                                 },
                                 modifier = Modifier.size(36.dp)
                             ) {
@@ -343,7 +346,7 @@ fun ParentSettingsScreen(
                         )
                     ) {
                         Text(
-                            text = if (policy.isExpired) "Renew Subscription" else "Manage Plan & Upgrades ➔",
+                            text = if (policy.isExpired) stringResource(id = R.string.renew_subscription) else stringResource(id = R.string.manage_plan_upgrades),
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp
                         )
@@ -368,7 +371,7 @@ fun ParentSettingsScreen(
                             Icon(Icons.Default.Devices, contentDescription = null, tint = SecondaryAccent, modifier = Modifier.size(22.dp))
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "Paired Devices (${devices.size}/${policy.maxChildDevices})",
+                                text = stringResource(id = R.string.paired_devices_fmt, devices.size, policy.maxChildDevices),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary
@@ -384,7 +387,7 @@ fun ParentSettingsScreen(
 
                     if (devices.isEmpty()) {
                         Text(
-                            text = "No child devices paired yet. Pair a child phone via QR code below.",
+                            text = stringResource(id = R.string.no_child_devices),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -499,9 +502,9 @@ fun ParentSettingsScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = if (canAddMore) {
-                                "Pair Child Device (QR Code)"
+                                stringResource(id = R.string.pair_child_device_qr)
                             } else {
-                                "Device Cap Reached (${devices.size}/${policy.maxChildDevices}) — Upgrade"
+                                stringResource(id = R.string.device_cap_reached, devices.size, policy.maxChildDevices)
                             },
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
@@ -531,7 +534,7 @@ fun ParentSettingsScreen(
                             Icon(Icons.Default.Language, contentDescription = null, tint = PrimaryAccent)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "App Language",
+                                text = stringResource(id = R.string.app_language),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary
@@ -560,12 +563,12 @@ fun ParentSettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         listOf(
-                            "en" to "🇬🇧 English",
-                            "bn" to "🇧🇩 বাংলা",
-                            "hi" to "🇮🇳 हिन्दी",
-                            "ur" to "🇵🇰 اردو",
-                            "ar" to "🇸🇦 العربية",
-                            "es" to "🇪🇸 Español"
+                            "en" to stringResource(id = R.string.english),
+                            "bn" to stringResource(id = R.string.bangla),
+                            "hi" to stringResource(id = R.string.hindi),
+                            "ur" to stringResource(id = R.string.urdu),
+                            "ar" to stringResource(id = R.string.arabic),
+                            "es" to stringResource(id = R.string.spanish)
                         ).forEach { (code, label) ->
                             GuardianFilterChip(
                                 selected = currentLanguageCode == code,
@@ -592,7 +595,7 @@ fun ParentSettingsScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Log Auto-Pruning",
+                                text = stringResource(id = R.string.log_auto_pruning),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary
@@ -644,7 +647,7 @@ fun ParentSettingsScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Prune Old Logs Now", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(id = R.string.prune_old_logs_now), color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
 
                     if (!pruneStatusMessage.isNullOrBlank()) {
@@ -678,7 +681,7 @@ fun ParentSettingsScreen(
                             Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = PrimaryAccent, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "App Updates & Privacy",
+                                text = stringResource(id = R.string.app_updates_and_privacy),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary
@@ -686,7 +689,7 @@ fun ParentSettingsScreen(
                         }
 
                         GuardianStatusPill(
-                            text = if (isUpdateAvailable) "Update Available" else "v$installedVersionName ($installedVersionCode)",
+                            text = if (isUpdateAvailable) stringResource(id = R.string.update_available) else "v$installedVersionName ($installedVersionCode)",
                             color = if (isUpdateAvailable) WarningAmber else SuccessGreen
                         )
                     }
@@ -705,7 +708,7 @@ fun ParentSettingsScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (isUpdateAvailable) "Install Latest Update" else "Check for App Updates",
+                            text = if (isUpdateAvailable) stringResource(id = R.string.install_latest_update) else stringResource(id = R.string.check_for_updates),
                             color = TextPrimary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
@@ -734,9 +737,8 @@ fun ParentSettingsScreen(
             ) {
                 Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = DangerRed)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Log Out of Parent Account", fontWeight = FontWeight.Bold, color = DangerRed)
+                Text(stringResource(id = R.string.log_out_parent_account), fontWeight = FontWeight.Bold, color = DangerRed)
             }
-
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
