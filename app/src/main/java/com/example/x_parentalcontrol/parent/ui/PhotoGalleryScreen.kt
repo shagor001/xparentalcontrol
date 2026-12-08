@@ -36,7 +36,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,7 +66,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.res.stringResource
 import com.example.x_parentalcontrol.R
+import com.example.x_parentalcontrol.core.model.Family
 import com.example.x_parentalcontrol.core.model.PhotoLogItem
+import com.example.x_parentalcontrol.core.subscription.EffectiveSubscriptionPolicy
+import com.example.x_parentalcontrol.core.subscription.SubscriptionConfig
 import com.example.x_parentalcontrol.core.utils.MediaDownloadHelper
 import com.example.x_parentalcontrol.ui.components.GuardianEmptyState
 import com.example.x_parentalcontrol.ui.components.GuardianFilterChip
@@ -90,10 +96,14 @@ fun PhotoGalleryScreen(
     isLoading: Boolean = false,
     showBackIcon: Boolean = false,
     showTopBar: Boolean = true,
+    family: Family? = null,
+    policy: EffectiveSubscriptionPolicy = SubscriptionConfig.resolveEffectivePolicy(family),
+    onOpenSubscription: () -> Unit = {},
     onBack: () -> Unit
 ) {
     var selectedFilter by remember { mutableStateOf("ALL") }
     var selectedPhotoForPreview by remember { mutableStateOf<PhotoLogItem?>(null) }
+    var showDownloadLockedDialog by remember { mutableStateOf(false) }
 
     val filteredPhotos = remember(photos, selectedFilter) {
         when (selectedFilter.uppercase()) {
@@ -214,23 +224,71 @@ fun PhotoGalleryScreen(
                     Spacer(modifier = Modifier.height(14.dp))
                     Button(
                         onClick = {
-                            MediaDownloadHelper.downloadImage(
-                                context = context,
-                                base64Data = photo.photoBase64,
-                                suggestedFileName = photo.fileName.ifBlank { "Photo_${photo.timestamp}.jpg" }
-                            )
+                            if (policy.canDownloadHighResPhotos) {
+                                MediaDownloadHelper.downloadImage(
+                                    context = context,
+                                    base64Data = photo.photoBase64,
+                                    suggestedFileName = photo.fileName.ifBlank { "Photo_${photo.timestamp}.jpg" }
+                                )
+                            } else {
+                                showDownloadLockedDialog = true
+                            }
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryAccent, contentColor = Color.White)
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (policy.canDownloadHighResPhotos) PrimaryAccent else Color(0xFF25D366),
+                            contentColor = Color.White
+                        )
                     ) {
-                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(
+                            imageVector = if (policy.canDownloadHighResPhotos) Icons.Default.Download else Icons.Default.Lock,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Download Photo", fontWeight = FontWeight.Bold)
+                        Text(
+                            text = if (policy.canDownloadHighResPhotos) "Download Photo" else "Download Photo (Upgrade Required) 🔒",
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
         }
+    }
+
+    if (showDownloadLockedDialog) {
+        AlertDialog(
+            onDismissRequest = { showDownloadLockedDialog = false },
+            containerColor = DarkCardBackground,
+            titleContentColor = TextPrimary,
+            textContentColor = TextSecondary,
+            title = { Text("High-Res Photo Download Locked 🔒", fontWeight = FontWeight.Bold) },
+            text = {
+                Text("Full-resolution photo downloads require a Pro or VIP subscription. Upgrade now to download and save unlimited high-res photos to your phone gallery!")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDownloadLockedDialog = false
+                        com.example.x_parentalcontrol.core.subscription.WhatsAppOrderHelper.openWhatsAppOrder(
+                            context = context,
+                            familyId = family?.familyId ?: "DEMO_FAMILY",
+                            parentEmail = family?.ownerParentEmail ?: "",
+                            planName = "PRO PLAN"
+                        )
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366), contentColor = Color.White)
+                ) {
+                    Text("Upgrade via WhatsApp 💬", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDownloadLockedDialog = false }) {
+                    Text("Cancel", color = TextSecondary)
+                }
+            }
+        )
     }
 
     if (showTopBar) {

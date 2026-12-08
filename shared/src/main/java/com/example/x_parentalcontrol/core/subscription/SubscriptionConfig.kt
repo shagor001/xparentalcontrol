@@ -46,6 +46,12 @@ data class EffectiveSubscriptionPolicy(
     val isActive: Boolean
         get() = !isSuspended && !isPendingApproval && !isExpired
 
+    val canDownloadHighResPhotos: Boolean
+        get() = planId != SubscriptionConfig.PLAN_FREE && !isExpired
+
+    val isInstantRealtimeSyncAllowed: Boolean
+        get() = planId == SubscriptionConfig.PLAN_VIP && !isExpired
+
     val maxStorageBytesTotal: Long
         get() = mediaUploadQuotaMbPerDevice.toLong() * maxChildDevices.coerceAtLeast(1) * 1024L * 1024L
 }
