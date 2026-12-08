@@ -42,6 +42,16 @@ class FamilyGuardNotificationService : NotificationListenerService() {
         private const val TAG = "NotificationListener"
         private const val IM_CALL_SESSION_WINDOW_MS = 180_000L // 3 min dedup per caller
         private const val IM_CALL_GENERIC_SUMMARY_GUARD_MS = 15_000L
+        private const val DUP_CACHE_LIMIT = 500
+        private const val TWELVE_HOURS_MS = 12 * 3600 * 1000L
+
+        private val loggedMessageHashMap = java.util.Collections.synchronizedMap(
+            object : java.util.LinkedHashMap<Int, Long>(100, 0.75f, true) {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Long>?): Boolean {
+                    return size > DUP_CACHE_LIMIT
+                }
+            }
+        )
 
         // Ignore background service/status indicator notifications that contain no chat content
         private val IGNORED_NOTIFICATION_PHRASES = listOf(
@@ -169,14 +179,15 @@ class FamilyGuardNotificationService : NotificationListenerService() {
             return
         }
 
-        // 3-second deduplication for identical notification keys
-        val eventKey = "$pkg:$cleanTitle:$cleanText"
+        // 12-hour content-hash deduplication for identical messages across notification refreshes
         val now = System.currentTimeMillis()
-        if (eventKey == lastCapturedKey && (now - lastCapturedTime) < 3000) {
+        val messageHash = "$pkg:$cleanTitle:$cleanText".hashCode()
+        val lastLoggedTime = loggedMessageHashMap[messageHash] ?: 0L
+        if ((now - lastLoggedTime) < TWELVE_HOURS_MS) {
+            Log.d(TAG, "Skipping duplicate notification for $appLabel: '$cleanTitle' - '$cleanText'")
             return
         }
-        lastCapturedKey = eventKey
-        lastCapturedTime = now
+        loggedMessageHashMap[messageHash] = now
 
         val logTitle = if (cleanTitle.isNotBlank()) "📥 $cleanTitle" else "📥 Incoming Message"
         Log.i(TAG, "INCOMING Notification captured from $appLabel ($pkg): Title='$logTitle', Text='$cleanText'")
