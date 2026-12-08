@@ -324,6 +324,7 @@ class PreferencesManager(private val context: Context) {
             prefs.remove(DEVICE_ID_KEY)
             prefs.remove(DEVICE_NAME_KEY)
             prefs.remove(FAMILY_ID_KEY)
+            prefs.remove(ROLE_KEY)
             prefs.remove(BLOCKED_PACKAGES_KEY)
             prefs.remove(LAST_SUSPENDED_PACKAGES_KEY)
             prefs.remove(DAILY_LIMIT_MINUTES_KEY)

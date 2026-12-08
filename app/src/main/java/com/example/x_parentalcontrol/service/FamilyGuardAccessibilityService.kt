@@ -836,6 +836,9 @@ class FamilyGuardAccessibilityService : AccessibilityService() {
     }
 
     private fun enforceActiveRestrictions(pkg: String): Boolean {
+        // Unpaired or non-child devices have ZERO restrictions
+        if (cachedRole != "CHILD") return false
+
         val blockedList = cachedBlockedPackages.toList()
 
         // 1. Anti-Tamper Protection (checked before ProtectedPackages so Settings uninstall/admin screens are guarded)
