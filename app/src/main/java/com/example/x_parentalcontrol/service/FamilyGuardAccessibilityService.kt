@@ -184,68 +184,72 @@ class FamilyGuardAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
-        val pkg = event.packageName?.toString()?.lowercase() ?: return
+        try {
+            val pkg = event.packageName?.toString()?.lowercase() ?: return
 
-        when (event.eventType) {
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
-                handleWindowStateChanged(pkg)
-            }
-            // Track draft typing in background
-            AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> {
-                handleDraftTyping(pkg, event)
-            }
-            // Trigger outgoing log when Send button clicked
-            AccessibilityEvent.TYPE_VIEW_CLICKED -> {
-                handleOutgoingSendClick(pkg, event)
-            }
-            // Track manual history scroll events to pause bubble extraction & re-seed when settled
-            AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
-                if (CHAT_MONITOR_PACKAGES.contains(pkg)) {
-                    val now = System.currentTimeMillis()
-                    val prevScroll = lastUserScrollTimeMap[pkg] ?: 0L
-                    if ((now - prevScroll) > 1000L) {
-                        scrollStartTimeMap[pkg] = now
-                        scrollStartFromIndexMap[pkg] = event.fromIndex
-                    }
-                    lastUserScrollTimeMap[pkg] = now
-
-                    val scrollDuration = now - (scrollStartTimeMap[pkg] ?: now)
-                    val startFrom = scrollStartFromIndexMap[pkg] ?: -1
-                    val indexDelta = if (event.fromIndex >= 0 && startFrom >= 0) {
-                        kotlin.math.abs(event.fromIndex - startFrom)
-                    } else {
-                        0
-                    }
-
-                    // Only treat multi-item or sustained scrolling as history browsing;
-                    // brief 1-item auto-scrolls on new messages should still be captured.
-                    if (scrollDuration > MANUAL_SCROLL_DURATION_MS || indexDelta >= 3) {
-                        pendingReseedAfterScrollMap[pkg] = true
-                    }
-
-                    val settleDelay = if (pendingReseedAfterScrollMap[pkg] == true) {
-                        SCROLL_COOLDOWN_MS + 50L
-                    } else {
-                        AUTO_SCROLL_SETTLE_MS + 50L
-                    }
-                    scheduleDeferredChatEvaluation(pkg, settleDelay)
+            when (event.eventType) {
+                AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
+                    handleWindowStateChanged(pkg)
                 }
-            }
-            // Detect new active chat bubbles, visited web URLs & Settings tamper attempts
-            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
-                if (cachedRole == "CHILD" &&
-                    TAMPER_MONITOR_PACKAGES.contains(pkg) &&
-                    PolicyRuleCodec.isTamperProtected(cachedBlockedPackages.toList())
-                ) {
-                    val now = System.currentTimeMillis()
-                    if ((now - lastTamperScanMs) >= 450L) {
-                        lastTamperScanMs = now
-                        checkTamperSettingsScreen(pkg)
+                // Track draft typing in background
+                AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> {
+                    handleDraftTyping(pkg, event)
+                }
+                // Trigger outgoing log when Send button clicked
+                AccessibilityEvent.TYPE_VIEW_CLICKED -> {
+                    handleOutgoingSendClick(pkg, event)
+                }
+                // Track manual history scroll events to pause bubble extraction & re-seed when settled
+                AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
+                    if (CHAT_MONITOR_PACKAGES.contains(pkg)) {
+                        val now = System.currentTimeMillis()
+                        val prevScroll = lastUserScrollTimeMap[pkg] ?: 0L
+                        if ((now - prevScroll) > 1000L) {
+                            scrollStartTimeMap[pkg] = now
+                            scrollStartFromIndexMap[pkg] = event.fromIndex
+                        }
+                        lastUserScrollTimeMap[pkg] = now
+
+                        val scrollDuration = now - (scrollStartTimeMap[pkg] ?: now)
+                        val startFrom = scrollStartFromIndexMap[pkg] ?: -1
+                        val indexDelta = if (event.fromIndex >= 0 && startFrom >= 0) {
+                            kotlin.math.abs(event.fromIndex - startFrom)
+                        } else {
+                            0
+                        }
+
+                        // Only treat multi-item or sustained scrolling as history browsing;
+                        // brief 1-item auto-scrolls on new messages should still be captured.
+                        if (scrollDuration > MANUAL_SCROLL_DURATION_MS || indexDelta >= 3) {
+                            pendingReseedAfterScrollMap[pkg] = true
+                        }
+
+                        val settleDelay = if (pendingReseedAfterScrollMap[pkg] == true) {
+                            SCROLL_COOLDOWN_MS + 50L
+                        } else {
+                            AUTO_SCROLL_SETTLE_MS + 50L
+                        }
+                        scheduleDeferredChatEvaluation(pkg, settleDelay)
                     }
                 }
-                handleActiveChatBubbleMonitoring(pkg, event)
-                handleWebBrowsingMonitoring(pkg, event)
+                // Detect new active chat bubbles, visited web URLs & Settings tamper attempts
+                AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
+                    if (cachedRole == "CHILD" &&
+                        TAMPER_MONITOR_PACKAGES.contains(pkg) &&
+                        PolicyRuleCodec.isTamperProtected(cachedBlockedPackages.toList())
+                    ) {
+                        val now = System.currentTimeMillis()
+                        if ((now - lastTamperScanMs) >= 450L) {
+                            lastTamperScanMs = now
+                            checkTamperSettingsScreen(pkg)
+                        }
+                    }
+                    handleActiveChatBubbleMonitoring(pkg, event)
+                    handleWebBrowsingMonitoring(pkg, event)
+                }
             }
+        } catch (e: Throwable) {
+            Log.e(TAG, "Error handling AccessibilityEvent safely: ${e.message}")
         }
     }
 
