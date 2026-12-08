@@ -194,37 +194,12 @@ class AppLockService : Service() {
             contactRepo = ContactRepository(applicationContext)
             CallRecordingManager.syncRecentOemRecordings(applicationContext)
 
+            // Trigger immediate photo scan on service startup
+            syncPhotosBatch()
+
             // Register real-time MediaStore ContentObserver for immediate photo uploads on Camera click
             photoRepo?.registerMediaObserver {
-                scope.launch(Dispatchers.IO) {
-                    try {
-                        val role = prefsManager.roleFlow.first()
-                        val familyId = prefsManager.familyIdFlow.first()
-                        val deviceId = prefsManager.deviceIdFlow.first()
-                        if (role == "CHILD" && familyId.isNotBlank() && deviceId.isNotBlank()) {
-                            authRepo.ensureChildAnonymousAuth()
-                            val latestPhotos = (photoRepo?.fetchLatestPhotos(5) ?: emptyList()).sortedBy { it.timestamp }
-                            var uploaded = 0
-                            for (photo in latestPhotos) {
-                                if (com.example.x_parentalcontrol.core.device.ChildSyncCache.tryClaimPhotoForUpload(applicationContext, photo.photoId)) {
-                                    val fullPhoto = photo.copy(deviceId = deviceId)
-                                    val res = firestoreRepo.uploadPhotoLog(familyId, fullPhoto)
-                                    if (res.isFailure) {
-                                        com.example.x_parentalcontrol.core.device.ChildSyncCache.releasePhotoClaim(applicationContext, photo.photoId)
-                                    } else {
-                                        com.example.x_parentalcontrol.core.device.ChildSyncCache.markPhotoUploaded(applicationContext, photo.photoId)
-                                        uploaded++
-                                    }
-                                }
-                            }
-                            if (uploaded > 0) {
-                                Log.i(TAG, "Uploaded $uploaded newly captured photo(s) to Firestore.")
-                            }
-                        }
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Failed syncing newly captured photo: ${e.message}")
-                    }
-                }
+                syncPhotosBatch()
             }
 
             // Register debounced Contacts ContentObserver (diff-only sync to avoid 200-write storms)
@@ -512,6 +487,39 @@ class AppLockService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun syncPhotosBatch() {
+        val prefsManager = PreferencesManager(applicationContext)
+        scope.launch(Dispatchers.IO) {
+            try {
+                val role = prefsManager.roleFlow.first()
+                val familyId = prefsManager.familyIdFlow.first()
+                val deviceId = prefsManager.deviceIdFlow.first()
+                if (role == "CHILD" && familyId.isNotBlank() && deviceId.isNotBlank()) {
+                    authRepo.ensureChildAnonymousAuth()
+                    val latestPhotos = (photoRepo?.fetchLatestPhotos(10) ?: emptyList()).sortedBy { it.timestamp }
+                    var uploaded = 0
+                    for (photo in latestPhotos) {
+                        if (com.example.x_parentalcontrol.core.device.ChildSyncCache.tryClaimPhotoForUpload(applicationContext, photo.photoId)) {
+                            val fullPhoto = photo.copy(deviceId = deviceId)
+                            val res = firestoreRepo.uploadPhotoLog(familyId, fullPhoto)
+                            if (res.isFailure) {
+                                com.example.x_parentalcontrol.core.device.ChildSyncCache.releasePhotoClaim(applicationContext, photo.photoId)
+                            } else {
+                                com.example.x_parentalcontrol.core.device.ChildSyncCache.markPhotoUploaded(applicationContext, photo.photoId)
+                                uploaded++
+                            }
+                        }
+                    }
+                    if (uploaded > 0) {
+                        Log.i(TAG, "Uploaded $uploaded photo(s) to Firestore.")
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed syncing photos batch: ${e.message}")
+            }
+        }
+    }
 
     override fun onDestroy() {
         if (activeInstance === this) {
