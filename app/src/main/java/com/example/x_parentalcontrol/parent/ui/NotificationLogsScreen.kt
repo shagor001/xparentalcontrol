@@ -114,8 +114,27 @@ fun NotificationLogsScreen(
     }
 
     val smsLogs = remember(notificationLogs) { notificationLogs.filter { isSmsLog(it) } }
-    val facebookLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "facebook", "orca", "katana", "mlite", "messenger") } }
-    val whatsappLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "whatsapp") } }
+    val telegramLogs = remember(notificationLogs) {
+        notificationLogs.filter {
+            it.packageName.contains("telegram", ignoreCase = true) ||
+            it.appName.contains("Telegram", ignoreCase = true)
+        }
+    }
+    val facebookLogs = remember(notificationLogs) {
+        notificationLogs.filter {
+            !it.packageName.contains("telegram", ignoreCase = true) &&
+            (it.packageName.contains("facebook.orca", ignoreCase = true) ||
+             it.packageName.contains("facebook.mlite", ignoreCase = true) ||
+             it.packageName.contains("facebook.katana", ignoreCase = true) ||
+             (it.appName.contains("Messenger", ignoreCase = true) && !it.appName.contains("Telegram", ignoreCase = true)))
+        }
+    }
+    val whatsappLogs = remember(notificationLogs) {
+        notificationLogs.filter {
+            it.packageName.contains("whatsapp", ignoreCase = true) ||
+            it.appName.contains("WhatsApp", ignoreCase = true)
+        }
+    }
     val hangoutsLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "talk", "dynamite", "hangout", "google chat") } }
     val skypeLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "skype") } }
     val lineLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "line", "linecorp") } }
@@ -123,12 +142,21 @@ fun NotificationLogsScreen(
     val viberLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "viber") } }
     val tinderLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "tinder") } }
     val snapchatLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "snapchat") } }
-    val telegramLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "telegram") } }
     val hikeLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "hike") } }
     val gmailLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "gmail", "com.google.android.gm") } }
     val twitterLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "twitter", "x") } }
-    val instagramLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "instagram") } }
-    val imoLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "imo", "imoim") } }
+    val instagramLogs = remember(notificationLogs) {
+        notificationLogs.filter {
+            it.packageName.contains("instagram", ignoreCase = true) ||
+            it.appName.contains("Instagram", ignoreCase = true)
+        }
+    }
+    val imoLogs = remember(notificationLogs) {
+        notificationLogs.filter {
+            it.packageName.contains("imo", ignoreCase = true) ||
+            it.appName.contains("IMO", ignoreCase = true)
+        }
+    }
     val wechatLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "tencent", "wechat") } }
     val tangoLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "tango") } }
     val signalLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "securesms", "signal") } }
