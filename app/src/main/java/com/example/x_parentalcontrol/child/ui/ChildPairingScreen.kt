@@ -51,11 +51,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.ui.components.GuardianStatusPill
 import com.example.x_parentalcontrol.ui.components.guardianTextFieldColors
 import com.example.x_parentalcontrol.ui.theme.CardBorder
@@ -146,14 +148,14 @@ fun ChildPairingScreen(
         Spacer(modifier = Modifier.height(14.dp))
 
         GuardianStatusPill(
-            text = "DEVICE PAIRING",
+            text = stringResource(id = R.string.device_pairing_pill),
             color = SecondaryAccent
         )
 
         Spacer(modifier = Modifier.height(10.dp))
 
         Text(
-            text = "Pair with Parent Account",
+            text = stringResource(id = R.string.pair_with_parent_account),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = TextPrimary,
@@ -163,7 +165,7 @@ fun ChildPairingScreen(
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = "Scan the QR code or enter the 8-character invitation code from your parent's phone.",
+            text = stringResource(id = R.string.pair_instructions),
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
             color = TextSecondary
@@ -189,7 +191,7 @@ fun ChildPairingScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Point camera at Parent QR Code",
+                            text = stringResource(id = R.string.point_camera_qr),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = SecondaryAccent
@@ -197,7 +199,7 @@ fun ChildPairingScreen(
                         IconButton(onClick = { isCameraScannerActive = false }) {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = "Close Camera",
+                                contentDescription = stringResource(id = R.string.close),
                                 tint = TextPrimary
                             )
                         }
@@ -253,7 +255,7 @@ fun ChildPairingScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Scan Parent QR Code with Camera",
+                            text = stringResource(id = R.string.scan_qr_camera),
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
                         )
@@ -263,7 +265,7 @@ fun ChildPairingScreen(
                 OutlinedTextField(
                     value = deviceName,
                     onValueChange = { deviceName = it },
-                    label = { Text("This Child Device Name") },
+                    label = { Text(stringResource(id = R.string.this_child_device_name)) },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.PhoneAndroid,
@@ -280,7 +282,7 @@ fun ChildPairingScreen(
                 OutlinedTextField(
                     value = invitationCode,
                     onValueChange = { invitationCode = it.uppercase() },
-                    label = { Text("Parent Invitation Code (8 Characters)") },
+                    label = { Text(stringResource(id = R.string.parent_invitation_code)) },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Key,
@@ -352,7 +354,7 @@ fun ChildPairingScreen(
                         )
                     } else {
                         Text(
-                            text = "Submit Pairing Code",
+                            text = stringResource(id = R.string.submit_pairing_code),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White

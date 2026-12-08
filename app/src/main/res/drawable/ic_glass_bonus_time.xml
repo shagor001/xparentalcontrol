@@ -1,0 +1,75 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <!-- Warm gold frosted clock orb -->
+    <path
+        android:pathData="M23,7 A17,17 0 1,0 23,41 A17,17 0 1,0 23,7 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="8"
+                android:startY="7"
+                android:endX="38"
+                android:endY="41"
+                android:type="linear">
+                <item android:color="#FFFEF08A" android:offset="0.0" />
+                <item android:color="#FFF59E0B" android:offset="0.48" />
+                <item android:color="#FFB45309" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Specular top reflection -->
+    <path
+        android:pathData="M23,8 A16,16 0 0,0 8.5,17.5 C14,20.2 30,20.2 37.5,17.5 A16,16 0 0,0 23,8 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="23"
+                android:startY="8"
+                android:endX="23"
+                android:endY="21"
+                android:type="linear">
+                <item android:color="#66FFFFFF" android:offset="0.0" />
+                <item android:color="#00FFFFFF" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Crisp clock hands -->
+    <path
+        android:pathData="M23,15.5 L23,24 L28.5,27"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeColor="#FFFFFFFF" />
+
+    <!-- Rim highlight -->
+    <path
+        android:pathData="M23,7.75 A16.25,16.25 0 1,0 23,40.25 A16.25,16.25 0 1,0 23,7.75 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#59FFFFFF" />
+
+    <!-- Floating "+" bonus badge -->
+    <path
+        android:pathData="M35.5,26.5 A8.5,8.5 0 1,0 35.5,43.5 A8.5,8.5 0 1,0 35.5,26.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="29"
+                android:startY="27"
+                android:endX="42"
+                android:endY="43"
+                android:type="linear">
+                <item android:color="#FF34D399" android:offset="0.0" />
+                <item android:color="#FF059669" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M35.5,31.2 L35.5,38.8 M31.7,35 L39.3,35"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeColor="#FFFFFFFF" />
+</vector>

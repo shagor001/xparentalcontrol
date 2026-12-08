@@ -1,0 +1,54 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <!-- Cyan-to-emerald luminous glass orb -->
+    <path
+        android:pathData="M24,5 A19,19 0 1,0 24,43 A19,19 0 1,0 24,5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="8"
+                android:startY="6"
+                android:endX="40"
+                android:endY="42"
+                android:type="linear">
+                <item android:color="#FF7DD3FC" android:offset="0.0" />
+                <item android:color="#FF38BDF8" android:offset="0.4" />
+                <item android:color="#FF10B981" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Specular crescent reflection -->
+    <path
+        android:pathData="M24,6 A18,18 0 0,0 7.2,17.5 C13,20.5 31,20.5 40.8,17.5 A18,18 0 0,0 24,6 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="24"
+                android:startY="6"
+                android:endX="24"
+                android:endY="21"
+                android:type="linear">
+                <item android:color="#66FFFFFF" android:offset="0.0" />
+                <item android:color="#00FFFFFF" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Dual crisp white pause bars -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M18,15.5 L20.5,15.5 C21.6,15.5 22.5,16.4 22.5,17.5 L22.5,30.5 C22.5,31.6 21.6,32.5 20.5,32.5 L18,32.5 C16.9,32.5 16,31.6 16,30.5 L16,17.5 C16,16.4 16.9,15.5 18,15.5 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M27.5,15.5 L30,15.5 C31.1,15.5 32,16.4 32,17.5 L32,30.5 C32,31.6 31.1,32.5 30,32.5 L27.5,32.5 C26.4,32.5 25.5,31.6 25.5,30.5 L25.5,17.5 C25.5,16.4 26.4,15.5 27.5,15.5 Z" />
+
+    <!-- Rim highlight -->
+    <path
+        android:pathData="M24,5.75 A18.25,18.25 0 1,0 24,42.25 A18.25,18.25 0 1,0 24,5.75 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#66FFFFFF" />
+</vector>

@@ -43,10 +43,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.x_parentalcontrol.R
+import com.example.x_parentalcontrol.core.i18n.SubscriptionUiFormatter
 import com.example.x_parentalcontrol.core.model.EnrollmentInvitation
 import com.example.x_parentalcontrol.core.model.PairingRequest
 import com.example.x_parentalcontrol.core.security.QrCodeGenerator
@@ -78,6 +82,8 @@ fun AddDeviceQrScreen(
     onApproveRequest: (PairingRequest) -> Unit,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
+    val localizedPlanName = SubscriptionUiFormatter.localizedPlanName(context, planName, planName)
     val qrBitmap = remember(invitation?.invitationId) {
         invitation?.invitationId?.let { id ->
             QrCodeGenerator.generateQrBitmap("FAMILYGUARD_INVITE:$id", 400, 400)
@@ -90,10 +96,10 @@ fun AddDeviceQrScreen(
         topBar = {
             TopAppBar(
                 colors = guardianTopBarColors(),
-                title = { Text("Pair Child Device", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(id = R.string.pair_child_device), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(id = R.string.back))
                     }
                 }
             )
@@ -113,21 +119,21 @@ fun AddDeviceQrScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Scan QR Code on Child Device",
+                        text = stringResource(id = R.string.scan_qr_on_child),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary,
                         modifier = Modifier.weight(1f)
                     )
                     GuardianStatusPill(
-                        text = "$currentDeviceCount / $maxChildDevices ($planName)",
+                        text = "$currentDeviceCount / $maxChildDevices ($localizedPlanName)",
                         color = if (deviceLimitReached) DangerRed else SecondaryAccent
                     )
                 }
 
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Open X-Parental Control on the child device, tap Setup, and scan this invitation code.",
+                    text = stringResource(id = R.string.scan_qr_instructions),
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Start,
                     color = TextSecondary,
@@ -150,14 +156,14 @@ fun AddDeviceQrScreen(
                                 Icon(Icons.Default.Lock, contentDescription = null, tint = DangerRed, modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Device Limit Reached ($currentDeviceCount / $maxChildDevices)",
+                                    text = stringResource(id = R.string.device_limit_reached_fmt, currentDeviceCount, maxChildDevices),
                                     fontWeight = FontWeight.Bold,
                                     color = DangerRed,
                                     fontSize = 14.sp
                                 )
                             }
                             Text(
-                                text = limitMessage ?: "Your $planName plan allows up to $maxChildDevices child device(s). Upgrade to VIP (৳199/month) to connect up to 3 child devices, or unlink an existing device first.",
+                                text = limitMessage ?: stringResource(id = R.string.device_limit_default_msg_fmt, localizedPlanName, maxChildDevices),
                                 fontSize = 12.sp,
                                 color = TextPrimary
                             )
@@ -167,7 +173,7 @@ fun AddDeviceQrScreen(
                                 colors = ButtonDefaults.buttonColors(containerColor = WarningAmber, contentColor = Color(0xFF11192C)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("View Plans & Upgrade to VIP", fontWeight = FontWeight.Bold)
+                                Text(stringResource(id = R.string.view_plans_upgrade_vip), fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -205,13 +211,13 @@ fun AddDeviceQrScreen(
                             ) {
                                 Image(
                                     bitmap = qrBitmap.asImageBitmap(),
-                                    contentDescription = "Invitation QR Code",
+                                    contentDescription = stringResource(id = R.string.scan_qr_on_child),
                                     modifier = Modifier.size(210.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = "Code: ${invitation.invitationId}",
+                                text = stringResource(id = R.string.code_fmt, invitation.invitationId),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = TextPrimary,
@@ -219,7 +225,7 @@ fun AddDeviceQrScreen(
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             GuardianStatusPill(
-                                text = "Expires in 15 minutes",
+                                text = stringResource(id = R.string.expires_15_min),
                                 color = WarningAmber
                             )
                         }
@@ -233,7 +239,7 @@ fun AddDeviceQrScreen(
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Generate Invitation QR Code", fontWeight = FontWeight.Bold)
+                        Text(stringResource(id = R.string.generate_qr_code), fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -245,7 +251,7 @@ fun AddDeviceQrScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Pending Pairing Requests",
+                        text = stringResource(id = R.string.pending_pairing_requests),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
@@ -271,7 +277,7 @@ fun AddDeviceQrScreen(
                             Icon(Icons.Default.QrCode2, contentDescription = null, tint = TextSecondary)
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = "Waiting for child device to scan QR code...",
+                                text = stringResource(id = R.string.waiting_child_scan),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary
                             )
@@ -303,7 +309,7 @@ fun AddDeviceQrScreen(
                                     color = TextPrimary
                                 )
                                 Text(
-                                    text = "Model: ${req.childDeviceModel}",
+                                    text = stringResource(id = R.string.model_fmt, req.childDeviceModel),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary
                                 )
@@ -316,7 +322,7 @@ fun AddDeviceQrScreen(
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Approve", fontWeight = FontWeight.Bold)
+                                Text(stringResource(id = R.string.approve), fontWeight = FontWeight.Bold)
                             }
                         }
                     }

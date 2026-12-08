@@ -1,0 +1,68 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <!-- Top stopwatch crown -->
+    <path
+        android:fillColor="#FF7DD3FC"
+        android:pathData="M19,4.5 L29,4.5 C29.8,4.5 30.5,5.2 30.5,6 C30.5,6.8 29.8,7.5 29,7.5 L19,7.5 C18.2,7.5 17.5,6.8 17.5,6 C17.5,5.2 18.2,4.5 19,4.5 Z" />
+
+    <!-- Cyan-indigo luminous timer dial -->
+    <path
+        android:pathData="M24,9 A17,17 0 1,0 24,43 A17,17 0 1,0 24,9 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="10"
+                android:startY="9"
+                android:endX="38"
+                android:endY="43"
+                android:type="linear">
+                <item android:color="#FF7DD3FC" android:offset="0.0" />
+                <item android:color="#FF38BDF8" android:offset="0.4" />
+                <item android:color="#FF6366F1" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Frosted glass top reflection -->
+    <path
+        android:pathData="M24,10 A16,16 0 0,0 9.4,19.5 C15,22.2 31,22.2 38.6,19.5 A16,16 0 0,0 24,10 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="24"
+                android:startY="10"
+                android:endX="24"
+                android:endY="23"
+                android:type="linear">
+                <item android:color="#59FFFFFF" android:offset="0.0" />
+                <item android:color="#00FFFFFF" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Inner subtle ring -->
+    <path
+        android:pathData="M24,13.5 A12.5,12.5 0 1,0 24,38.5 A12.5,12.5 0 1,0 24,13.5 Z"
+        android:strokeWidth="1.4"
+        android:strokeColor="#4DFFFFFF" />
+
+    <!-- Crisp clock hands -->
+    <path
+        android:pathData="M24,17.5 L24,26 L30.5,29.5"
+        android:strokeWidth="3.0"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeColor="#FFFFFFFF" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M24,23.8 A2.2,2.2 0 1,0 24,28.2 A2.2,2.2 0 1,0 24,23.8 Z" />
+
+    <!-- Rim highlight -->
+    <path
+        android:pathData="M24,9.75 A16.25,16.25 0 1,0 24,42.25 A16.25,16.25 0 1,0 24,9.75 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#66FFFFFF" />
+</vector>

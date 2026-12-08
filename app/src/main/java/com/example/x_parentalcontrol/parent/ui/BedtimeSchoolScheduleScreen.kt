@@ -45,9 +45,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.core.model.BedtimeSchedule
 import com.example.x_parentalcontrol.core.model.DevicePolicy
 import com.example.x_parentalcontrol.core.model.SchoolTimeSchedule
@@ -94,10 +96,10 @@ fun BedtimeSchoolScheduleScreen(
         topBar = {
             TopAppBar(
                 colors = guardianTopBarColors(),
-                title = { Text("Bedtime & School Schedules", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(id = R.string.bedtime_school_schedules_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(id = R.string.back))
                     }
                 }
             )
@@ -133,7 +135,7 @@ fun BedtimeSchoolScheduleScreen(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryAccent, contentColor = Color.White)
                 ) {
-                    Text("Save Schedules", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(stringResource(id = R.string.save_schedules), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
             }
         }
@@ -173,13 +175,13 @@ fun BedtimeSchoolScheduleScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Bedtime Schedule",
+                                text = stringResource(id = R.string.bedtime_schedule),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary
                             )
                             Text(
-                                text = "Suspends non-essential apps during sleep hours.",
+                                text = stringResource(id = R.string.bedtime_desc),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary
                             )
@@ -206,7 +208,7 @@ fun BedtimeSchoolScheduleScreen(
                             OutlinedTextField(
                                 value = bedtimeStartHour,
                                 onValueChange = { bedtimeStartHour = it },
-                                label = { Text("Start Hour (0-23)") },
+                                label = { Text(stringResource(id = R.string.start_hour_hint)) },
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = guardianTextFieldColors(),
@@ -215,7 +217,7 @@ fun BedtimeSchoolScheduleScreen(
                             OutlinedTextField(
                                 value = bedtimeEndHour,
                                 onValueChange = { bedtimeEndHour = it },
-                                label = { Text("End Hour (0-23)") },
+                                label = { Text(stringResource(id = R.string.end_hour_hint)) },
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = guardianTextFieldColors(),
@@ -253,13 +255,13 @@ fun BedtimeSchoolScheduleScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "School-Time Schedule",
+                                text = stringResource(id = R.string.school_time_schedule),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary
                             )
                             Text(
-                                text = "Restricts distracting apps during school hours.",
+                                text = stringResource(id = R.string.school_time_desc),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary
                             )
@@ -286,7 +288,7 @@ fun BedtimeSchoolScheduleScreen(
                             OutlinedTextField(
                                 value = schoolStartHour,
                                 onValueChange = { schoolStartHour = it },
-                                label = { Text("Start Hour (0-23)") },
+                                label = { Text(stringResource(id = R.string.start_hour_hint)) },
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = guardianTextFieldColors(),
@@ -295,7 +297,7 @@ fun BedtimeSchoolScheduleScreen(
                             OutlinedTextField(
                                 value = schoolEndHour,
                                 onValueChange = { schoolEndHour = it },
-                                label = { Text("End Hour (0-23)") },
+                                label = { Text(stringResource(id = R.string.end_hour_hint)) },
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = guardianTextFieldColors(),

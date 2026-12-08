@@ -10,6 +10,7 @@ import android.util.Log
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,51 +18,51 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Message
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.CameraFront
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.HourglassTop
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.SettingsRemote
-import androidx.compose.material.icons.filled.Vibration
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.CameraFront
+import androidx.compose.material.icons.rounded.CellTower
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Error
+import androidx.compose.material.icons.rounded.FlashOn
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.HourglassTop
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -70,6 +71,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -83,13 +85,15 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.res.stringResource
 import com.example.x_parentalcontrol.R
+import com.example.x_parentalcontrol.core.i18n.SubscriptionUiFormatter
 import com.example.x_parentalcontrol.core.model.ChildDevice
 import com.example.x_parentalcontrol.core.model.Family
 import com.example.x_parentalcontrol.core.model.RemoteCommand
@@ -97,23 +101,13 @@ import com.example.x_parentalcontrol.core.subscription.EffectiveSubscriptionPoli
 import com.example.x_parentalcontrol.core.subscription.SubscriptionConfig
 import com.example.x_parentalcontrol.core.utils.MediaDownloadHelper
 import com.example.x_parentalcontrol.ui.components.GuardianEmptyState
-import com.example.x_parentalcontrol.ui.components.GuardianFilterChip
-import com.example.x_parentalcontrol.ui.components.GuardianScreenHeaderCard
-import com.example.x_parentalcontrol.ui.components.GuardianStatusPill
 import com.example.x_parentalcontrol.ui.components.guardianTextFieldColors
 import com.example.x_parentalcontrol.ui.components.guardianTopBarColors
-import com.example.x_parentalcontrol.ui.theme.CardBorder
-import com.example.x_parentalcontrol.ui.theme.DangerRed
-import com.example.x_parentalcontrol.ui.theme.DarkBackground
-import com.example.x_parentalcontrol.ui.theme.DarkCardBackground
-import com.example.x_parentalcontrol.ui.theme.PrimaryAccent
-import com.example.x_parentalcontrol.ui.theme.SecondaryAccent
-import com.example.x_parentalcontrol.ui.theme.SuccessGreen
-import com.example.x_parentalcontrol.ui.theme.SurfaceElevated
-import com.example.x_parentalcontrol.ui.theme.TextMuted
-import com.example.x_parentalcontrol.ui.theme.TextPrimary
-import com.example.x_parentalcontrol.ui.theme.TextSecondary
-import com.example.x_parentalcontrol.ui.theme.WarningAmber
+import com.example.x_parentalcontrol.ui.theme.AppDesignTokens
+import com.example.x_parentalcontrol.ui.theme.SlateCard
+import com.example.x_parentalcontrol.ui.theme.SlateFilterChip
+import com.example.x_parentalcontrol.ui.theme.SlateSectionHeader
+import com.example.x_parentalcontrol.ui.theme.SlateStatusBadge
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -137,15 +131,27 @@ fun RemoteControlScreen(
 ) {
     if (showTopBar) {
         Scaffold(
-            containerColor = DarkBackground,
+            containerColor = AppDesignTokens.PageBg,
             topBar = {
                 TopAppBar(
                     colors = guardianTopBarColors(),
-                    title = { Text("Remote Control — ${device.deviceName.ifBlank { device.model }}", fontWeight = FontWeight.Bold) },
+                    title = {
+                        Text(
+                            text = "${stringResource(id = R.string.remote_control_header)} — ${device.deviceName.ifBlank { device.model }}",
+                            fontWeight = FontWeight.Bold,
+                            color = AppDesignTokens.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
                     navigationIcon = {
                         if (showBackIcon) {
                             IconButton(onClick = onBack) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = stringResource(id = R.string.back),
+                                    tint = AppDesignTokens.TextPrimary
+                                )
                             }
                         }
                     }
@@ -155,6 +161,7 @@ fun RemoteControlScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .background(AppDesignTokens.PageBg)
                     .padding(padding)
             ) {
                 RemoteControlContent(
@@ -165,7 +172,9 @@ fun RemoteControlScreen(
                     commandFeedback = commandFeedback,
                     onDismissFeedback = onDismissFeedback,
                     onOpenSubscription = onOpenSubscription,
-                    onSendCommand = onSendCommand
+                    onSendCommand = onSendCommand,
+                    showHeader = false,
+                    bottomScrollPadding = 24.dp
                 )
             }
         }
@@ -173,9 +182,9 @@ fun RemoteControlScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(DarkBackground)
+                .background(AppDesignTokens.PageBg)
                 .statusBarsPadding()
-                .padding(top = 14.dp)
+                .navigationBarsPadding()
         ) {
             RemoteControlContent(
                 device = device,
@@ -185,7 +194,9 @@ fun RemoteControlScreen(
                 commandFeedback = commandFeedback,
                 onDismissFeedback = onDismissFeedback,
                 onOpenSubscription = onOpenSubscription,
-                onSendCommand = onSendCommand
+                onSendCommand = onSendCommand,
+                showHeader = true,
+                bottomScrollPadding = AppDesignTokens.BottomNavScrollClearance
             )
         }
     }
@@ -200,7 +211,9 @@ fun RemoteControlContent(
     commandFeedback: String? = null,
     onDismissFeedback: () -> Unit = {},
     onOpenSubscription: () -> Unit = {},
-    onSendCommand: (RemoteCommand) -> Unit
+    onSendCommand: (RemoteCommand) -> Unit,
+    showHeader: Boolean = true,
+    bottomScrollPadding: Dp = AppDesignTokens.BottomNavScrollClearance
 ) {
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = Actions, 1 = Result
 
@@ -222,9 +235,13 @@ fun RemoteControlContent(
     var smsTargetNumber by remember { mutableStateOf("") }
     var smsMessageBody by remember { mutableStateOf("") }
 
+    val context = LocalContext.current
+    val localizedPlanName = SubscriptionUiFormatter.localizedPlanName(context, policy.planId, policy.planName)
     val dailyRemaining = remember(family, policy) {
         SubscriptionConfig.effectiveDailyActionsRemaining(family, policy)
     }
+    val dailyQuota = policy.dailyRemoteActionQuota.coerceAtLeast(1)
+    val quotaProgress = (dailyRemaining.toFloat() / dailyQuota.toFloat()).coerceIn(0f, 1f)
     val quotaExhausted = dailyRemaining <= 0 || !policy.isActive
     val resetMillis = remember(policy.timezoneId) {
         SubscriptionConfig.millisUntilMidnight(policy.timezoneId)
@@ -232,102 +249,162 @@ fun RemoteControlContent(
     val resetHours = resetMillis / 3_600_000L
     val resetMins = (resetMillis % 3_600_000L) / 60_000L
 
+    val targetLabel = device.deviceName.ifBlank { device.model }.ifBlank { stringResource(id = R.string.no_device) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        GuardianScreenHeaderCard(
-            title = stringResource(id = R.string.remote_control_header),
-            subtitle = "Target: ${device.deviceName.ifBlank { device.model }.ifBlank { "No device" }}",
-            icon = Icons.Default.SettingsRemote,
-            accentColor = PrimaryAccent,
-            trailingBadge = "$dailyRemaining/${policy.dailyRemoteActionQuota} left"
-        )
-
-        // Daily Quota Banner
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .clickable(onClick = onOpenSubscription),
-            shape = RoundedCornerShape(14.dp),
-            color = if (quotaExhausted) DangerRed.copy(alpha = 0.14f) else DarkCardBackground,
-            border = BorderStroke(1.dp, if (quotaExhausted) DangerRed.copy(alpha = 0.5f) else CardBorder)
-        ) {
+        if (showHeader) {
+            Spacer(modifier = Modifier.height(6.dp))
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (quotaExhausted) {
-                            "Daily Remote Action Quota Reached (0 / ${policy.dailyRemoteActionQuota})"
-                        } else {
-                            "Remaining Today: $dailyRemaining / ${policy.dailyRemoteActionQuota} (${policy.planName})"
-                        },
-                        fontSize = 12.sp,
+                        text = stringResource(id = R.string.remote_control_header),
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (quotaExhausted) DangerRed else TextPrimary
+                        color = AppDesignTokens.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Resets at midnight (${policy.timezoneId}) in ${resetHours}h ${resetMins}m • Failed commands don't use quota",
-                        fontSize = 11.sp,
-                        color = TextSecondary
+                        text = stringResource(id = R.string.target_fmt, targetLabel),
+                        fontSize = 13.sp,
+                        color = AppDesignTokens.TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                if (policy.planId != SubscriptionConfig.PLAN_VIP || policy.isExpired || quotaExhausted) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    GuardianStatusPill(
-                        text = "Upgrade",
-                        color = WarningAmber
+                Spacer(modifier = Modifier.width(8.dp))
+                SlateStatusBadge(
+                    text = stringResource(id = R.string.left_fmt, dailyRemaining, policy.dailyRemoteActionQuota),
+                    textColor = if (quotaExhausted) AppDesignTokens.Destructive else AppDesignTokens.Primary,
+                    backgroundColor = if (quotaExhausted) AppDesignTokens.DestructiveBg else AppDesignTokens.PrimaryBg
+                )
+            }
+        }
+
+        // Compact Daily Quota Bar Card
+        SlateCard(
+            modifier = Modifier.fillMaxWidth(),
+            borderColor = if (quotaExhausted) AppDesignTokens.DestructiveBorder else AppDesignTokens.CardBorder,
+            onClick = onOpenSubscription
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (quotaExhausted) {
+                            stringResource(id = R.string.quota_reached_fmt, policy.dailyRemoteActionQuota)
+                        } else {
+                            stringResource(id = R.string.remaining_today_fmt, dailyRemaining, policy.dailyRemoteActionQuota, localizedPlanName)
+                        },
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (quotaExhausted) AppDesignTokens.Destructive else AppDesignTokens.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (policy.planId != SubscriptionConfig.PLAN_VIP || policy.isExpired || quotaExhausted) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(id = R.string.upgrade),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AppDesignTokens.Primary
+                        )
+                    }
+                }
+
+                // 6dp Progress Bar
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(AppDesignTokens.MutedSurface)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(quotaProgress)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(50))
+                            .background(if (quotaExhausted) AppDesignTokens.Destructive else AppDesignTokens.Primary)
                     )
                 }
+
+                Text(
+                    text = stringResource(id = R.string.resets_midnight_fmt, policy.timezoneId, resetHours, resetMins),
+                    fontSize = 11.sp,
+                    color = AppDesignTokens.TextMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
 
         if (!commandFeedback.isNullOrBlank()) {
-            Surface(
+            SlateCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                color = PrimaryAccent.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, PrimaryAccent.copy(alpha = 0.45f))
+                borderColor = AppDesignTokens.Primary.copy(alpha = 0.45f)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
                         text = commandFeedback,
                         fontSize = 12.sp,
-                        color = TextPrimary,
+                        color = AppDesignTokens.TextPrimary,
                         modifier = Modifier.weight(1f)
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = onOpenSubscription) {
-                            Text("Plans", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WarningAmber)
+                            Text(
+                                text = stringResource(id = R.string.plans),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = AppDesignTokens.Primary
+                            )
                         }
                         IconButton(onClick = onDismissFeedback, modifier = Modifier.size(28.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Dismiss", tint = TextSecondary, modifier = Modifier.size(16.dp))
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(id = R.string.close),
+                                tint = AppDesignTokens.TextSecondary,
+                                modifier = Modifier.size(16.dp)
+                            )
                         }
                     }
                 }
             }
         }
 
-        // Sleek Segmented Switcher
+        // Dark Segmented Pill Control (#1A2234 container, #3B82F6 active)
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = DarkCardBackground,
-            border = BorderStroke(1.dp, CardBorder)
+            shape = RoundedCornerShape(12.dp),
+            color = AppDesignTokens.MutedSurface,
+            border = BorderStroke(1.dp, AppDesignTokens.CardBorder)
         ) {
             Row(
                 modifier = Modifier
@@ -357,13 +434,17 @@ fun RemoteControlContent(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Location
+                // SECTION 1: LOCATION & CAMERA
+                SlateSectionHeader(title = "LOCATION & CAMERA")
+
                 ActionCard(
-                    title = "Real-Time Location",
-                    icon = Icons.Default.LocationOn,
-                    accentColor = SecondaryAccent,
-                    trailingPill = if (device.deviceId.isBlank()) null else if (device.hasLocationAccess) "GPS Ready" else "Permission Off",
-                    trailingColor = if (device.hasLocationAccess) SuccessGreen else WarningAmber
+                    title = stringResource(id = R.string.real_time_location),
+                    icon = Icons.Rounded.LocationOn,
+                    iconTint = AppDesignTokens.Primary,
+                    trailingPill = if (device.deviceId.isBlank()) null else if (device.hasLocationAccess) stringResource(id = R.string.gps_ready) else stringResource(id = R.string.permission_off),
+                    trailingColor = if (device.hasLocationAccess) AppDesignTokens.Success else AppDesignTokens.Warning,
+                    trailingBg = if (device.hasLocationAccess) AppDesignTokens.SuccessBg else AppDesignTokens.WarningBg,
+                    trailingDot = device.hasLocationAccess
                 ) {
                     Button(
                         onClick = {
@@ -380,27 +461,29 @@ fun RemoteControlContent(
                             .height(46.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = SecondaryAccent,
-                            contentColor = Color.White
+                            containerColor = AppDesignTokens.Primary,
+                            contentColor = AppDesignTokens.OnPrimary
                         )
                     ) {
-                        Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Get Location Now", fontWeight = FontWeight.Bold)
+                        Text(
+                            text = stringResource(id = R.string.get_location_now),
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
+                        )
                     }
                 }
 
-                // Camera Controls
-                RemoteSectionLabel("Instant Camera Capture (Visible Indicator)")
-
+                // 3 Instant Camera Capture Tiles
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     CompactActionButton(
-                        title = "Rear + Flash",
-                        icon = Icons.Default.FlashOn,
-                        accentColor = WarningAmber,
+                        title = stringResource(id = R.string.rear_flash),
+                        icon = Icons.Rounded.FlashOn,
+                        iconTint = AppDesignTokens.Warning,
                         modifier = Modifier.weight(1f),
                         onClick = {
                             onSendCommand(
@@ -415,9 +498,9 @@ fun RemoteControlContent(
                     )
 
                     CompactActionButton(
-                        title = "Rear Cam",
-                        icon = Icons.Default.CameraAlt,
-                        accentColor = PrimaryAccent,
+                        title = stringResource(id = R.string.rear_cam),
+                        icon = Icons.Rounded.PhotoCamera,
+                        iconTint = AppDesignTokens.Primary,
                         modifier = Modifier.weight(1f),
                         onClick = {
                             onSendCommand(
@@ -432,9 +515,9 @@ fun RemoteControlContent(
                     )
 
                     CompactActionButton(
-                        title = "Front Cam",
-                        icon = Icons.Default.CameraFront,
-                        accentColor = SecondaryAccent,
+                        title = stringResource(id = R.string.front_cam),
+                        icon = Icons.Rounded.CameraFront,
+                        iconTint = AppDesignTokens.TextPrimary,
                         modifier = Modifier.weight(1f),
                         onClick = {
                             onSendCommand(
@@ -449,32 +532,53 @@ fun RemoteControlContent(
                     )
                 }
 
-                // Audio & Bell Triggers
-                RemoteSectionLabel("Audio & Sound Alerts")
+                // SECTION 2: AUDIO & ALERTS
+                SlateSectionHeader(title = "AUDIO & ALERTS")
 
                 ActionCard(
-                    title = "Ambient Audio Recording",
-                    icon = Icons.Default.Mic,
-                    accentColor = DangerRed,
-                    trailingPill = if (policy.ambientAudioEnabled) "Max ${policy.maxAmbientAudioSeconds}s" else "PRO / VIP",
-                    trailingColor = if (policy.ambientAudioEnabled) DangerRed else WarningAmber
+                    title = stringResource(id = R.string.ambient_audio_title),
+                    icon = Icons.Rounded.Mic,
+                    iconTint = if (policy.ambientAudioEnabled) AppDesignTokens.Primary else AppDesignTokens.Warning,
+                    trailingPill = if (policy.ambientAudioEnabled) stringResource(id = R.string.max_secs_fmt, policy.maxAmbientAudioSeconds) else "PRO",
+                    trailingColor = if (policy.ambientAudioEnabled) AppDesignTokens.Primary else AppDesignTokens.Warning,
+                    trailingBg = if (policy.ambientAudioEnabled) AppDesignTokens.PrimaryBg else AppDesignTokens.WarningBg
                 ) {
                     if (!policy.ambientAudioEnabled || audioOptionsSecs.isEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
-                                text = "Ambient audio recording is available on PRO (up to 30s) and VIP (up to 120s) with visible active microphone indicator.",
+                                text = stringResource(id = R.string.ambient_audio_locked_desc),
                                 fontSize = 12.sp,
-                                color = TextSecondary
+                                color = AppDesignTokens.TextSecondary,
+                                lineHeight = 18.sp
                             )
-                            Button(
+                            Surface(
                                 onClick = onOpenSubscription,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(44.dp),
                                 shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = WarningAmber, contentColor = Color(0xFF11192C))
+                                color = AppDesignTokens.WarningBg,
+                                border = BorderStroke(1.dp, AppDesignTokens.Warning.copy(alpha = 0.35f))
                             ) {
-                                Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Upgrade to Unlock Ambient Audio", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Row(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Lock,
+                                        contentDescription = null,
+                                        tint = AppDesignTokens.Warning,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = stringResource(id = R.string.upgrade_unlock_audio),
+                                        color = AppDesignTokens.Warning,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp
+                                    )
+                                }
                             }
                         }
                     } else {
@@ -485,11 +589,10 @@ fun RemoteControlContent(
                         ) {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 audioOptionsSecs.forEach { durationSecs ->
-                                    GuardianFilterChip(
+                                    SlateFilterChip(
                                         selected = selectedAudioSecs == durationSecs,
                                         onClick = { selectedAudioSecs = durationSecs },
-                                        label = "${durationSecs}s",
-                                        accentColor = DangerRed
+                                        label = "${durationSecs}s"
                                     )
                                 }
                             }
@@ -506,17 +609,28 @@ fun RemoteControlContent(
                                     )
                                 },
                                 shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = DangerRed, contentColor = Color.White)
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AppDesignTokens.Primary,
+                                    contentColor = AppDesignTokens.OnPrimary
+                                )
                             ) {
-                                Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Rounded.Mic, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Record (${selectedAudioSecs}s)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = stringResource(id = R.string.record_secs_fmt, selectedAudioSecs),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
                         }
                     }
                 }
 
-                ActionCard(title = "Vibrate & Ring Alert", icon = Icons.Default.NotificationsActive, accentColor = WarningAmber) {
+                ActionCard(
+                    title = stringResource(id = R.string.vibrate_ring_title),
+                    icon = Icons.Rounded.NotificationsActive,
+                    iconTint = AppDesignTokens.TextPrimary
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -525,14 +639,20 @@ fun RemoteControlContent(
                         OutlinedTextField(
                             value = ringSeconds,
                             onValueChange = { ringSeconds = it },
-                            placeholder = { Text("Sec", color = TextMuted) },
+                            placeholder = {
+                                Text(
+                                    text = stringResource(id = R.string.sec_hint),
+                                    color = AppDesignTokens.TextMuted,
+                                    fontSize = 13.sp
+                                )
+                            },
                             modifier = Modifier.weight(0.75f),
                             shape = RoundedCornerShape(12.dp),
                             colors = guardianTextFieldColors(),
                             singleLine = true
                         )
 
-                        Button(
+                        OutlinedButton(
                             onClick = {
                                 onSendCommand(
                                     RemoteCommand(
@@ -547,11 +667,21 @@ fun RemoteControlContent(
                                 .weight(1f)
                                 .height(48.dp),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen, contentColor = Color.White)
+                            border = BorderStroke(1.dp, AppDesignTokens.CardBorder),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = AppDesignTokens.MutedSurface,
+                                contentColor = AppDesignTokens.TextPrimary
+                            )
                         ) {
-                            Icon(Icons.Default.Vibration, contentDescription = null, modifier = Modifier.size(15.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Vibrate", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Rounded.Vibration, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = stringResource(id = R.string.vibrate_btn),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
 
                         Button(
@@ -569,19 +699,32 @@ fun RemoteControlContent(
                                 .weight(1f)
                                 .height(48.dp),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = WarningAmber, contentColor = Color(0xFF11192C))
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AppDesignTokens.Primary,
+                                contentColor = AppDesignTokens.OnPrimary
+                            )
                         ) {
-                            Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(15.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Ring", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Rounded.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = stringResource(id = R.string.ring_btn),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
 
-                // Messages, Remote SMS & Stealth
-                RemoteSectionLabel("Notices, SMS & Visibility")
+                // SECTION 3: MESSAGES & NOTICES
+                SlateSectionHeader(title = "MESSAGES & NOTICES")
 
-                ActionCard(title = "Send Pop-Up Notice", icon = Icons.AutoMirrored.Filled.Send, accentColor = PrimaryAccent) {
+                ActionCard(
+                    title = stringResource(id = R.string.send_popup_notice),
+                    icon = Icons.AutoMirrored.Rounded.Send,
+                    iconTint = AppDesignTokens.Primary
+                ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -589,7 +732,12 @@ fun RemoteControlContent(
                         OutlinedTextField(
                             value = popupTitle,
                             onValueChange = { popupTitle = it },
-                            placeholder = { Text("Notice Title (e.g. Parent Alert)", color = TextMuted) },
+                            placeholder = {
+                                Text(
+                                    text = stringResource(id = R.string.popup_title_hint),
+                                    color = AppDesignTokens.TextMuted
+                                )
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                             colors = guardianTextFieldColors(),
@@ -599,7 +747,12 @@ fun RemoteControlContent(
                         OutlinedTextField(
                             value = popupMessage,
                             onValueChange = { popupMessage = it },
-                            placeholder = { Text("Write a message to display on child device...", color = TextMuted) },
+                            placeholder = {
+                                Text(
+                                    text = stringResource(id = R.string.popup_message_hint),
+                                    color = AppDesignTokens.TextMuted
+                                )
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                             colors = guardianTextFieldColors()
@@ -617,15 +770,16 @@ fun RemoteControlContent(
                                 checked = useVoiceNotice,
                                 onCheckedChange = { useVoiceNotice = it },
                                 colors = CheckboxDefaults.colors(
-                                    checkedColor = PrimaryAccent,
-                                    uncheckedColor = TextSecondary
+                                    checkedColor = AppDesignTokens.Primary,
+                                    uncheckedColor = AppDesignTokens.TextMuted,
+                                    checkmarkColor = AppDesignTokens.OnPrimary
                                 )
                             )
                             Text(
-                                text = "Speak aloud with Text-to-Speech",
+                                text = stringResource(id = R.string.speak_aloud_tts),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = TextPrimary
+                                color = AppDesignTokens.TextPrimary
                             )
                         }
 
@@ -646,16 +800,23 @@ fun RemoteControlContent(
                                 .fillMaxWidth()
                                 .height(46.dp),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryAccent, contentColor = Color.White)
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AppDesignTokens.Primary,
+                                contentColor = AppDesignTokens.OnPrimary
+                            )
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(17.dp))
+                            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = null, modifier = Modifier.size(17.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Send Pop-Up Notice", fontWeight = FontWeight.Bold)
+                            Text(stringResource(id = R.string.send_popup_notice), fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
 
-                ActionCard(title = "Send Remote SMS", icon = Icons.AutoMirrored.Filled.Message, accentColor = Color(0xFF0EA5E9)) {
+                ActionCard(
+                    title = stringResource(id = R.string.send_remote_sms),
+                    icon = Icons.Rounded.Sms,
+                    iconTint = AppDesignTokens.TextPrimary
+                ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -663,7 +824,12 @@ fun RemoteControlContent(
                         OutlinedTextField(
                             value = smsTargetNumber,
                             onValueChange = { smsTargetNumber = it },
-                            placeholder = { Text("Recipient phone number (e.g. 017...)", color = TextMuted) },
+                            placeholder = {
+                                Text(
+                                    text = stringResource(id = R.string.recipient_phone_hint),
+                                    color = AppDesignTokens.TextMuted
+                                )
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                             colors = guardianTextFieldColors(),
@@ -672,7 +838,12 @@ fun RemoteControlContent(
                         OutlinedTextField(
                             value = smsMessageBody,
                             onValueChange = { smsMessageBody = it },
-                            placeholder = { Text("SMS text message...", color = TextMuted) },
+                            placeholder = {
+                                Text(
+                                    text = stringResource(id = R.string.sms_message_hint),
+                                    color = AppDesignTokens.TextMuted
+                                )
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                             colors = guardianTextFieldColors()
@@ -697,16 +868,26 @@ fun RemoteControlContent(
                                 .fillMaxWidth()
                                 .height(46.dp),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0EA5E9), contentColor = Color.White)
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AppDesignTokens.Primary,
+                                contentColor = AppDesignTokens.OnPrimary
+                            )
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.Message, contentDescription = null, modifier = Modifier.size(17.dp))
+                            Icon(Icons.Rounded.Sms, contentDescription = null, modifier = Modifier.size(17.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Send SMS via Child Device", fontWeight = FontWeight.Bold)
+                            Text(stringResource(id = R.string.send_sms_child), fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
 
-                ActionCard(title = "App Icon Visibility", icon = Icons.Default.VisibilityOff, accentColor = TextSecondary) {
+                // SECTION 4: DEVICE VISIBILITY
+                SlateSectionHeader(title = "DEVICE VISIBILITY")
+
+                ActionCard(
+                    title = stringResource(id = R.string.app_icon_visibility),
+                    icon = Icons.Rounded.VisibilityOff,
+                    iconTint = AppDesignTokens.TextSecondary
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -725,15 +906,18 @@ fun RemoteControlContent(
                                 .weight(1f)
                                 .height(44.dp),
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, CardBorder),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
+                            border = BorderStroke(1.dp, AppDesignTokens.CardBorder),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = AppDesignTokens.MutedSurface,
+                                contentColor = AppDesignTokens.TextPrimary
+                            )
                         ) {
-                            Icon(Icons.Default.VisibilityOff, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.VisibilityOff, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Hide Icon", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(id = R.string.hide_icon), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
 
-                        Button(
+                        Surface(
                             onClick = {
                                 onSendCommand(
                                     RemoteCommand(
@@ -747,33 +931,71 @@ fun RemoteControlContent(
                                 .weight(1f)
                                 .height(44.dp),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen, contentColor = Color.White)
+                            color = AppDesignTokens.SuccessBg,
+                            border = BorderStroke(1.dp, AppDesignTokens.Success.copy(alpha = 0.35f))
                         ) {
-                            Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Show Icon", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Row(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Visibility,
+                                    contentDescription = null,
+                                    tint = AppDesignTokens.Success,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(id = R.string.show_icon),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = AppDesignTokens.Success
+                                )
+                            }
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(bottomScrollPadding))
             }
         } else {
             if (commandHistory.isEmpty()) {
                 GuardianEmptyState(
-                    icon = Icons.Default.SettingsRemote,
+                    icon = Icons.Rounded.CellTower,
                     title = "No command history",
                     subtitle = "Remote commands and execution results will appear here.",
-                    accentColor = PrimaryAccent,
-                    modifier = Modifier.weight(1f)
+                    accentColor = AppDesignTokens.Primary,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(bottom = bottomScrollPadding)
                 )
             } else {
+                val sortedHistory = remember(commandHistory) {
+                    commandHistory.sortedByDescending { it.timestamp }
+                }
+                val resultsListState = rememberLazyListState()
+                val latestCmd = sortedHistory.firstOrNull()
+
+                LaunchedEffect(
+                    latestCmd?.commandId,
+                    latestCmd?.status,
+                    latestCmd?.resultMessage,
+                    latestCmd?.timestamp,
+                    sortedHistory.size
+                ) {
+                    if (sortedHistory.isNotEmpty()) {
+                        resultsListState.animateScrollToItem(0)
+                    }
+                }
+
                 LazyColumn(
+                    state = resultsListState,
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(bottom = 12.dp),
+                    contentPadding = PaddingValues(bottom = bottomScrollPadding),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    items(commandHistory.sortedByDescending { it.timestamp }, key = { it.commandId }) { cmd ->
+                    items(sortedHistory, key = { it.commandId }) { cmd ->
                         CommandResultCard(command = cmd)
                     }
                 }
@@ -789,73 +1011,62 @@ private fun SegmentedTabButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier
-            .height(40.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) PrimaryAccent else Color.Transparent)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(38.dp),
+        shape = RoundedCornerShape(9.dp),
+        color = if (selected) AppDesignTokens.Primary else Color.Transparent
     ) {
-        Text(
-            text = title,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (selected) Color.White else TextSecondary
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = title,
+                fontSize = 13.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (selected) AppDesignTokens.OnPrimary else AppDesignTokens.TextSecondary
+            )
+        }
     }
-}
-
-@Composable
-private fun RemoteSectionLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Bold,
-        color = TextSecondary,
-        modifier = Modifier.padding(top = 2.dp)
-    )
 }
 
 @Composable
 fun CompactActionButton(
     title: String,
     icon: ImageVector,
-    accentColor: Color,
+    iconTint: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier
-            .height(82.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkCardBackground),
-        border = BorderStroke(1.dp, CardBorder)
+    SlateCard(
+        modifier = modifier.height(92.dp),
+        onClick = onClick
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(10.dp),
+                .padding(horizontal = 10.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(38.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(accentColor.copy(alpha = 0.16f)),
+                    .background(AppDesignTokens.MutedSurface),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(imageVector = icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(18.dp))
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = iconTint,
+                    modifier = Modifier.size(20.dp)
+                )
             }
 
             Text(
                 text = title,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextPrimary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = AppDesignTokens.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -867,42 +1078,58 @@ fun CompactActionButton(
 fun ActionCard(
     title: String,
     icon: ImageVector? = null,
-    accentColor: Color = PrimaryAccent,
+    iconTint: Color = AppDesignTokens.Primary,
     trailingPill: String? = null,
-    trailingColor: Color = accentColor,
+    trailingColor: Color = AppDesignTokens.Primary,
+    trailingBg: Color = AppDesignTokens.PrimaryBg,
+    trailingDot: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkCardBackground),
-        border = BorderStroke(1.dp, CardBorder)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    SlateCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     if (icon != null) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = accentColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(AppDesignTokens.MutedSurface),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = iconTint,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
                     }
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AppDesignTokens.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 if (!trailingPill.isNullOrBlank()) {
-                    GuardianStatusPill(text = trailingPill, color = trailingColor)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    SlateStatusBadge(
+                        text = trailingPill,
+                        textColor = trailingColor,
+                        backgroundColor = trailingBg,
+                        leadingDot = trailingDot
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
@@ -915,13 +1142,22 @@ fun ActionCard(
 fun CommandResultCard(command: RemoteCommand) {
     val context = LocalContext.current
     val dateStr = remember(command.timestamp) {
-        SimpleDateFormat("MMM dd, HH:mm:ss", Locale.getDefault()).format(Date(command.timestamp))
+        SimpleDateFormat("MMM dd, hh:mm a", Locale.getDefault()).format(Date(command.timestamp))
     }
 
-    val (statusColor, statusText, icon) = when (command.status.uppercase()) {
-        "EXECUTED" -> Triple(SuccessGreen, "EXECUTED", Icons.Default.CheckCircle)
-        "FAILED" -> Triple(DangerRed, "FAILED", Icons.Default.Error)
-        else -> Triple(WarningAmber, "PENDING", Icons.Default.HourglassTop)
+    val (statusColor, statusBg, statusText, icon) = when (command.status.uppercase()) {
+        "EXECUTED" -> CommandStatusStyle(AppDesignTokens.Success, AppDesignTokens.SuccessBg, "Executed", Icons.Rounded.CheckCircle)
+        "FAILED" -> CommandStatusStyle(AppDesignTokens.Destructive, AppDesignTokens.DestructiveBg, "Failed", Icons.Rounded.Error)
+        else -> CommandStatusStyle(AppDesignTokens.Warning, AppDesignTokens.WarningBg, "Pending", Icons.Rounded.HourglassTop)
+    }
+
+    val actionLabel = remember(command.action) {
+        command.action
+            .replace('_', ' ')
+            .lowercase()
+            .split(' ')
+            .filter { it.isNotBlank() }
+            .joinToString(" ") { it.replaceFirstChar { c -> c.titlecase(Locale.getDefault()) } }
     }
 
     var selectedImageForPreview by remember { mutableStateOf<String?>(null) }
@@ -932,13 +1168,11 @@ fun CommandResultCard(command: RemoteCommand) {
 
     if (selectedImageForPreview != null) {
         Dialog(onDismissRequest = { selectedImageForPreview = null }) {
-            Card(
+            SlateCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(4.dp),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkCardBackground),
-                border = BorderStroke(1.dp, CardBorder)
+                cornerRadius = 20.dp
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -949,7 +1183,12 @@ fun CommandResultCard(command: RemoteCommand) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Captured Photo", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
+                        Text(
+                            text = "Captured Photo",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AppDesignTokens.TextPrimary
+                        )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = {
                                 MediaDownloadHelper.downloadImage(
@@ -958,10 +1197,10 @@ fun CommandResultCard(command: RemoteCommand) {
                                     suggestedFileName = "Captured_Photo_${command.timestamp}.jpg"
                                 )
                             }) {
-                                Icon(Icons.Default.Download, contentDescription = "Download Photo", tint = PrimaryAccent)
+                                Icon(Icons.Rounded.Download, contentDescription = "Download Photo", tint = AppDesignTokens.Primary)
                             }
                             IconButton(onClick = { selectedImageForPreview = null }) {
-                                Icon(Icons.Default.Close, contentDescription = "Close", tint = TextSecondary)
+                                Icon(Icons.Rounded.Close, contentDescription = "Close", tint = AppDesignTokens.TextSecondary)
                             }
                         }
                     }
@@ -969,7 +1208,7 @@ fun CommandResultCard(command: RemoteCommand) {
                     val bitmap = remember(selectedImageForPreview) {
                         try {
                             val cleanBase64 = if (selectedImageForPreview!!.contains(",")) {
-                                selectedImageForPreview!!.split(",")[1]
+                                selectedImageForPreview!!.substringAfter(",")
                             } else {
                                 selectedImageForPreview!!
                             }
@@ -988,7 +1227,8 @@ fun CommandResultCard(command: RemoteCommand) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(320.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(AppDesignTokens.PageBg)
                         )
                     }
 
@@ -1007,20 +1247,27 @@ fun CommandResultCard(command: RemoteCommand) {
                             },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryAccent, contentColor = Color.White)
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AppDesignTokens.Primary,
+                                contentColor = AppDesignTokens.OnPrimary
+                            )
                         ) {
-                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Download", fontWeight = FontWeight.Bold)
+                            Text("Download", fontWeight = FontWeight.SemiBold)
                         }
 
-                        Button(
+                        OutlinedButton(
                             onClick = { selectedImageForPreview = null },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = SurfaceElevated, contentColor = TextPrimary)
+                            border = BorderStroke(1.dp, AppDesignTokens.CardBorder),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = AppDesignTokens.MutedSurface,
+                                contentColor = AppDesignTokens.TextPrimary
+                            )
                         ) {
-                            Text("Close")
+                            Text("Close", fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -1028,12 +1275,7 @@ fun CommandResultCard(command: RemoteCommand) {
         }
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkCardBackground),
-        border = BorderStroke(1.dp, CardBorder)
-    ) {
+    SlateCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1044,38 +1286,48 @@ fun CommandResultCard(command: RemoteCommand) {
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(imageVector = icon, contentDescription = null, tint = statusColor, modifier = Modifier.size(20.dp))
+                    Icon(imageVector = icon, contentDescription = null, tint = statusColor, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    GuardianStatusPill(text = statusText, color = statusColor)
+                    SlateStatusBadge(
+                        text = statusText,
+                        textColor = statusColor,
+                        backgroundColor = statusBg
+                    )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = command.action,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
+                        text = actionLabel,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AppDesignTokens.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
 
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = dateStr,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextMuted
+                    fontSize = 11.sp,
+                    color = AppDesignTokens.TextMuted
                 )
             }
 
             if (command.resultMessage.isNotBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(text = command.resultMessage, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text(
+                    text = command.resultMessage,
+                    fontSize = 12.sp,
+                    color = AppDesignTokens.TextSecondary,
+                    lineHeight = 17.sp
+                )
             }
 
             if (command.quotaRefunded) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Daily quota refunded automatically because this command failed.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = SuccessGreen
+                    fontSize = 11.sp,
+                    color = AppDesignTokens.Success
                 )
             }
 
@@ -1083,8 +1335,8 @@ fun CommandResultCard(command: RemoteCommand) {
                 Spacer(modifier = Modifier.height(10.dp))
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = SurfaceElevated,
-                    border = BorderStroke(1.dp, SecondaryAccent.copy(alpha = 0.4f))
+                    color = AppDesignTokens.MutedSurface,
+                    border = BorderStroke(1.dp, AppDesignTokens.CardBorder)
                 ) {
                     Row(
                         modifier = Modifier
@@ -1097,16 +1349,18 @@ fun CommandResultCard(command: RemoteCommand) {
                             Text(
                                 text = "Coordinates: $lat, $lng",
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextPrimary
+                                fontWeight = FontWeight.SemiBold,
+                                color = AppDesignTokens.TextPrimary
                             )
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "Accuracy: ±${accuracy ?: "?"}m • Provider: ${command.params["provider"] ?: "gps"}",
                                 fontSize = 11.sp,
-                                color = TextSecondary
+                                color = AppDesignTokens.TextSecondary
                             )
                         }
-                        OutlinedButton(
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(
                             onClick = {
                                 try {
                                     val geoUri = Uri.parse("geo:$lat,$lng?q=$lat,$lng(Child+Device)")
@@ -1117,12 +1371,17 @@ fun CommandResultCard(command: RemoteCommand) {
                                 }
                             },
                             shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, SecondaryAccent),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                            color = AppDesignTokens.PrimaryBg,
+                            border = BorderStroke(1.dp, AppDesignTokens.Primary.copy(alpha = 0.35f))
                         ) {
-                            Icon(Icons.Default.Map, contentDescription = null, tint = SecondaryAccent, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Map", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SecondaryAccent)
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Rounded.Map, contentDescription = null, tint = AppDesignTokens.Primary, modifier = Modifier.size(15.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Map", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = AppDesignTokens.Primary)
+                            }
                         }
                     }
                 }
@@ -1131,7 +1390,7 @@ fun CommandResultCard(command: RemoteCommand) {
             if (capturedBase64.isNotBlank()) {
                 val bitmap = remember(capturedBase64) {
                     try {
-                        val clean = if (capturedBase64.contains(",")) capturedBase64.split(",")[1] else capturedBase64
+                        val clean = if (capturedBase64.contains(",")) capturedBase64.substringAfter(",") else capturedBase64
                         val bytes = Base64.decode(clean, Base64.DEFAULT)
                         BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                     } catch (_: Exception) {
@@ -1141,55 +1400,53 @@ fun CommandResultCard(command: RemoteCommand) {
 
                 if (bitmap != null) {
                     Spacer(modifier = Modifier.height(10.dp))
-                    Card(
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(180.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable { selectedImageForPreview = capturedBase64 },
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, CardBorder)
+                            .clip(RoundedCornerShape(12.dp))
+                            .border(1.dp, AppDesignTokens.CardBorder, RoundedCornerShape(12.dp))
+                            .clickable { selectedImageForPreview = capturedBase64 }
                     ) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            Image(
-                                bitmap = bitmap.asImageBitmap(),
-                                contentDescription = "Captured Photo",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = "Captured Photo",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(8.dp)
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(Color(0x99090E1A))
+                                .border(1.dp, Color(0x33F8FAFC), CircleShape)
+                                .clickable {
+                                    MediaDownloadHelper.downloadImage(
+                                        context = context,
+                                        base64Data = capturedBase64,
+                                        suggestedFileName = "Captured_Photo_${command.timestamp}.jpg"
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Download,
+                                contentDescription = "Download Photo",
+                                tint = AppDesignTokens.TextPrimary,
+                                modifier = Modifier.size(16.dp)
                             )
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(8.dp)
-                                    .size(30.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.Black.copy(alpha = 0.65f))
-                                    .clickable {
-                                        MediaDownloadHelper.downloadImage(
-                                            context = context,
-                                            base64Data = capturedBase64,
-                                            suggestedFileName = "Captured_Photo_${command.timestamp}.jpg"
-                                        )
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Download,
-                                    contentDescription = "Download Photo",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(17.dp)
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(8.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(Color.Black.copy(alpha = 0.7f))
-                                    .padding(horizontal = 10.dp, vertical = 4.dp)
-                            ) {
-                                Text("Tap for Fullscreen", fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.SemiBold)
-                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(8.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Color(0xB3090E1A))
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text("Tap for Fullscreen", fontSize = 10.sp, color = AppDesignTokens.TextPrimary, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -1217,14 +1474,17 @@ fun CommandResultCard(command: RemoteCommand) {
                             },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = DangerRed, contentColor = Color.White)
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AppDesignTokens.Primary,
+                                contentColor = AppDesignTokens.OnPrimary
+                            )
                         ) {
-                            Icon(Icons.Default.GraphicEq, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.GraphicEq, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(if (isPlayingAudio) "Playing..." else "Play Ambient Audio", fontWeight = FontWeight.Bold)
+                            Text(if (isPlayingAudio) "Playing..." else "Play Ambient Audio", fontWeight = FontWeight.SemiBold)
                         }
 
-                        Button(
+                        OutlinedButton(
                             onClick = {
                                 MediaDownloadHelper.downloadAudio(
                                     context = context,
@@ -1233,10 +1493,13 @@ fun CommandResultCard(command: RemoteCommand) {
                                 )
                             },
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = SurfaceElevated, contentColor = TextPrimary),
-                            border = BorderStroke(1.dp, CardBorder)
+                            border = BorderStroke(1.dp, AppDesignTokens.CardBorder),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = AppDesignTokens.MutedSurface,
+                                contentColor = AppDesignTokens.TextPrimary
+                            )
                         ) {
-                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp), tint = PrimaryAccent)
+                            Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(17.dp), tint = AppDesignTokens.Primary)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Download", fontWeight = FontWeight.SemiBold)
                         }
@@ -1247,9 +1510,16 @@ fun CommandResultCard(command: RemoteCommand) {
     }
 }
 
+private data class CommandStatusStyle(
+    val color: Color,
+    val bg: Color,
+    val label: String,
+    val icon: ImageVector
+)
+
 private fun playRemoteAudio(context: Context, base64Audio: String, onFinished: () -> Unit) {
     try {
-        val clean = if (base64Audio.contains(",")) base64Audio.split(",")[1] else base64Audio
+        val clean = if (base64Audio.contains(",")) base64Audio.substringAfter(",") else base64Audio
         val bytes = Base64.decode(clean, Base64.DEFAULT)
         val tempFile = File.createTempFile("play_remote_audio", ".m4a", context.cacheDir)
         tempFile.writeBytes(bytes)

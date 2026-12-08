@@ -1,0 +1,21 @@
+<resources>
+    <string name="shared_app_name">শেয়ার্ড মডিউল</string>
+    <string name="interval_5m">৫ মিনিট</string>
+    <string name="interval_15m">১৫ মিনিট</string>
+    <string name="interval_30m">৩০ মিনিট</string>
+    <string name="interval_1h">১ ঘণ্টা</string>
+    <string name="interval_2h">২ ঘণ্টা</string>
+    <string name="interval_4h">৪ ঘণ্টা</string>
+    <string name="interval_8h">৮ ঘণ্টা</string>
+    <string name="interval_12h">১২ ঘণ্টা</string>
+    <string name="interval_minutes_fmt">%1$d মিনিট</string>
+    <string name="interval_hours_fmt">%1$d ঘণ্টা</string>
+    <string name="plan_name_free">ফ্রি প্ল্যান</string>
+    <string name="plan_name_pro">প্রো প্ল্যান</string>
+    <string name="plan_name_vip">ভিআইপি প্ল্যান</string>
+    <string name="plan_name_custom">কাস্টম প্ল্যান</string>
+    <string name="status_active">সক্রিয়</string>
+    <string name="status_expired">মেয়াদোত্তীর্ণ</string>
+    <string name="status_suspended">স্থগিত</string>
+    <string name="status_pending_approval">অনুমোদনের অপেক্ষায়</string>
+</resources>

@@ -47,9 +47,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.ui.components.GuardianScreenHeaderCard
 import com.example.x_parentalcontrol.ui.components.GuardianStatusPill
 import com.example.x_parentalcontrol.ui.theme.CardBorder
@@ -117,7 +119,7 @@ fun ChildProvisioningScreen(
                         enabled = true
                     ) {
                         Text(
-                            text = "Continue to Parent Pairing",
+                            text = stringResource(id = R.string.continue_to_parent_pairing),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
@@ -146,11 +148,11 @@ fun ChildProvisioningScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             GuardianScreenHeaderCard(
-                title = "Child Device Setup",
-                subtitle = "Grant protection permissions before pairing",
+                title = stringResource(id = R.string.child_device_setup),
+                subtitle = stringResource(id = R.string.grant_permissions_subtitle),
                 icon = Icons.Default.Security,
                 accentColor = SecondaryAccent,
-                trailingBadge = "$grantedCount / 8 ready"
+                trailingBadge = stringResource(id = R.string.ready_count_fmt, grantedCount)
             )
 
             // Device Owner / Protection Status Card
@@ -186,17 +188,22 @@ fun ChildProvisioningScreen(
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (isDeviceOwner) "Device Owner Active" else "Standard Mode (Overlay Locking)",
+                            text = if (isDeviceOwner) {
+                                stringResource(id = R.string.device_owner_active)
+                            } else {
+                                stringResource(id = R.string.standard_mode_overlay)
+                            },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = if (isDeviceOwner)
-                                "Device Owner active. System app suspension enabled."
-                            else
-                                "AppLock overlay service is enabled so blocked apps like Facebook, WhatsApp & IMO will be locked immediately when opened.",
+                            text = if (isDeviceOwner) {
+                                stringResource(id = R.string.device_owner_desc)
+                            } else {
+                                stringResource(id = R.string.standard_mode_desc)
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary,
                             lineHeight = 18.sp
@@ -282,7 +289,7 @@ fun ChildProvisioningScreen(
                 isGranted = areAppNotificationsDisabled,
                 grantedLabel = "App Notifications Disabled (Hidden)",
                 actionLabel = "Turn Off App Notifications",
-                activePillText = "HIDDEN",
+                activePillText = stringResource(id = R.string.hidden_pill),
                 allowTapWhenGranted = true,
                 onRequest = onRequestDisableAppNotifications
             )
@@ -300,11 +307,12 @@ private fun ProvisioningPermissionCard(
     isGranted: Boolean,
     grantedLabel: String,
     actionLabel: String,
-    activePillText: String = "ACTIVE",
+    activePillText: String? = null,
     allowTapWhenGranted: Boolean = false,
     onRequest: () -> Unit
 ) {
     val accent = if (isGranted) SuccessGreen else WarningAmber
+    val resolvedActivePill = activePillText ?: stringResource(id = R.string.active).uppercase()
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -351,7 +359,7 @@ private fun ProvisioningPermissionCard(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 GuardianStatusPill(
-                    text = if (isGranted) activePillText else "REQUIRED",
+                    text = if (isGranted) resolvedActivePill else stringResource(id = R.string.required_pill),
                     color = accent
                 )
             }
@@ -413,7 +421,7 @@ private fun ProvisioningPermissionCard(
                             shape = RoundedCornerShape(10.dp),
                             border = BorderStroke(1.dp, CardBorder)
                         ) {
-                            Text("Settings", fontSize = 11.sp, color = TextSecondary)
+                            Text(stringResource(id = R.string.settings), fontSize = 11.sp, color = TextSecondary)
                         }
                     }
                 }

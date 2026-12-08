@@ -4,13 +4,16 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
 import android.os.IBinder
+import android.telephony.TelephonyManager
 import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationCompat
 import com.example.x_parentalcontrol.MainActivity
 import com.example.x_parentalcontrol.core.datastore.PreferencesManager
@@ -42,12 +45,16 @@ class AppLockService : Service() {
     private var photoRepo: PhotoRepository? = null
     private var contactRepo: ContactRepository? = null
     private var commandExecutor: com.example.x_parentalcontrol.core.device.RemoteCommandExecutor? = null
+    private var dynamicPhoneStateReceiver: BroadcastReceiver? = null
 
     companion object {
         private const val TAG = "AppLockService"
         private const val NOTIFICATION_ID = 1001
         private const val CHANNEL_ID = "familyguard_applock_channel"
-        val uploadedPhotoIds: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+        @Volatile
+        var activeInstance: AppLockService? = null
+            private set
 
         fun start(context: Context) {
             try {
@@ -90,6 +97,7 @@ class AppLockService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        activeInstance = this
         Log.i(TAG, "AppLockService created")
         createNotificationChannel()
         try {
@@ -105,7 +113,37 @@ class AppLockService : Service() {
         } catch (e: Exception) {
             Log.e(TAG, "Failed calling startForeground: ${e.message}")
         }
+        registerDynamicPhoneStateReceiver()
         startPolicyListener()
+    }
+
+    private fun registerDynamicPhoneStateReceiver() {
+        if (dynamicPhoneStateReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action != TelephonyManager.ACTION_PHONE_STATE_CHANGED) return
+                val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE) ?: return
+                @Suppress("DEPRECATION")
+                val number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)
+                when (state) {
+                    TelephonyManager.EXTRA_STATE_RINGING -> CallRecordingManager.onCallRinging(number)
+                    TelephonyManager.EXTRA_STATE_OFFHOOK -> CallRecordingManager.onCallConnected(applicationContext, number)
+                    TelephonyManager.EXTRA_STATE_IDLE -> CallRecordingManager.onCallEnded(applicationContext)
+                }
+            }
+        }
+        try {
+            ContextCompat.registerReceiver(
+                this,
+                receiver,
+                IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED),
+                ContextCompat.RECEIVER_EXPORTED
+            )
+            dynamicPhoneStateReceiver = receiver
+            Log.i(TAG, "Registered dynamic PHONE_STATE receiver in AppLockService")
+        } catch (e: Exception) {
+            Log.w(TAG, "Unable to register dynamic PHONE_STATE receiver: ${e.message}")
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -154,6 +192,7 @@ class AppLockService : Service() {
             val usageStatsRepo = UsageStatsRepository(applicationContext)
             photoRepo = PhotoRepository(applicationContext)
             contactRepo = ContactRepository(applicationContext)
+            CallRecordingManager.syncRecentOemRecordings(applicationContext)
 
             // Register real-time MediaStore ContentObserver for immediate photo uploads on Camera click
             photoRepo?.registerMediaObserver {
@@ -167,12 +206,13 @@ class AppLockService : Service() {
                             val latestPhotos = (photoRepo?.fetchLatestPhotos(5) ?: emptyList()).sortedBy { it.timestamp }
                             var uploaded = 0
                             for (photo in latestPhotos) {
-                                if (uploadedPhotoIds.add(photo.photoId)) {
+                                if (com.example.x_parentalcontrol.core.device.ChildSyncCache.tryClaimPhotoForUpload(applicationContext, photo.photoId)) {
                                     val fullPhoto = photo.copy(deviceId = deviceId)
                                     val res = firestoreRepo.uploadPhotoLog(familyId, fullPhoto)
                                     if (res.isFailure) {
-                                        uploadedPhotoIds.remove(photo.photoId)
+                                        com.example.x_parentalcontrol.core.device.ChildSyncCache.releasePhotoClaim(applicationContext, photo.photoId)
                                     } else {
+                                        com.example.x_parentalcontrol.core.device.ChildSyncCache.markPhotoUploaded(applicationContext, photo.photoId)
                                         uploaded++
                                     }
                                 }
@@ -187,7 +227,7 @@ class AppLockService : Service() {
                 }
             }
 
-            // Register real-time Contacts ContentObserver for immediate contact sync when saved!
+            // Register debounced Contacts ContentObserver (diff-only sync to avoid 200-write storms)
             contactRepo?.registerContactObserver {
                 scope.launch(Dispatchers.IO) {
                     try {
@@ -195,11 +235,17 @@ class AppLockService : Service() {
                         val familyId = prefsManager.familyIdFlow.first()
                         val deviceId = prefsManager.deviceIdFlow.first()
                         if (role == "CHILD" && familyId.isNotBlank() && deviceId.isNotBlank()) {
-                            authRepo.ensureChildAnonymousAuth()
                             val contacts = contactRepo?.fetchDeviceContacts(200) ?: emptyList()
-                            if (contacts.isNotEmpty()) {
-                                firestoreRepo.uploadContacts(familyId, deviceId, contacts)
-                                Log.i(TAG, "Synced ${contacts.size} contacts to Firestore on contact change.")
+                            val changed = com.example.x_parentalcontrol.core.device.ChildSyncCache
+                                .filterChangedContacts(applicationContext, contacts)
+                            if (changed.isNotEmpty()) {
+                                authRepo.ensureChildAnonymousAuth()
+                                val res = firestoreRepo.uploadContacts(familyId, deviceId, changed)
+                                if (res.isSuccess) {
+                                    com.example.x_parentalcontrol.core.device.ChildSyncCache
+                                        .markContactsSynced(applicationContext, changed)
+                                    Log.i(TAG, "Synced ${changed.size} changed contact(s) to Firestore (out of ${contacts.size}).")
+                                }
                             }
                         }
                     } catch (e: Exception) {
@@ -336,7 +382,17 @@ class AppLockService : Service() {
                                 hasNotif != lastNotifAccess ||
                                 hasLocation != lastLocationAccess
 
-                            if (stateChanged || (now - lastSyncMs) >= 900_000L) {
+                            val shouldSync = com.example.x_parentalcontrol.core.device.ChildSyncCache.shouldSyncDeviceStatus(
+                                context = applicationContext,
+                                batteryPct = batteryPct,
+                                isOwner = isOwner,
+                                hasUsage = hasUsage,
+                                hasNotif = hasNotif,
+                                hasLocation = hasLocation,
+                                minIntervalMs = 900_000L
+                            )
+
+                            if (stateChanged || shouldSync || (now - lastSyncMs) >= 900_000L) {
                                 authRepo.ensureChildAnonymousAuth()
                                 val updatedDevice = ChildDevice(
                                     deviceId = deviceId,
@@ -354,6 +410,14 @@ class AppLockService : Service() {
                                     lastSyncTimestamp = now
                                 )
                                 firestoreRepo.updateChildDeviceStatus(updatedDevice)
+                                com.example.x_parentalcontrol.core.device.ChildSyncCache.recordDeviceStatusSynced(
+                                    context = applicationContext,
+                                    batteryPct = batteryPct,
+                                    isOwner = isOwner,
+                                    hasUsage = hasUsage,
+                                    hasNotif = hasNotif,
+                                    hasLocation = hasLocation
+                                )
                                 if (revoked.isNotEmpty()) {
                                     firestoreRepo.recordEnforcementEvent(
                                         familyId,
@@ -450,6 +514,15 @@ class AppLockService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        if (activeInstance === this) {
+            activeInstance = null
+        }
+        dynamicPhoneStateReceiver?.let {
+            try {
+                unregisterReceiver(it)
+            } catch (_: Exception) {}
+        }
+        dynamicPhoneStateReceiver = null
         super.onDestroy()
         photoRepo?.unregisterMediaObserver()
         contactRepo?.unregisterContactObserver()

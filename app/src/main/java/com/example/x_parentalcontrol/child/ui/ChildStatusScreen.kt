@@ -59,9 +59,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.core.model.DevicePolicy
 import com.example.x_parentalcontrol.core.model.UsageReport
 import com.example.x_parentalcontrol.ui.components.GuardianStatusPill
@@ -132,7 +134,7 @@ fun ChildStatusScreen(
                 colors = guardianTopBarColors(),
                 title = {
                     Text(
-                        text = "Protection Dashboard",
+                        text = stringResource(id = R.string.protection_dashboard),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -206,7 +208,11 @@ fun ChildStatusScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (isDeviceOwner) "Device Owner Admin Active" else "Active Protection Service",
+                                text = if (isDeviceOwner) {
+                                    stringResource(id = R.string.device_owner_admin_active)
+                                } else {
+                                    stringResource(id = R.string.active_protection_service)
+                                },
                                 fontSize = 12.sp,
                                 color = SuccessGreen,
                                 fontWeight = FontWeight.SemiBold
@@ -215,7 +221,7 @@ fun ChildStatusScreen(
                     }
 
                     GuardianStatusPill(
-                        text = if (isDeviceOwner) "OWNER" else "GUARDED",
+                        text = if (isDeviceOwner) stringResource(id = R.string.owner_pill) else stringResource(id = R.string.guarded_pill),
                         color = SuccessGreen
                     )
                 }
@@ -251,7 +257,7 @@ fun ChildStatusScreen(
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = "Today's Screen Time",
+                                text = stringResource(id = R.string.todays_screen_time),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary
@@ -286,12 +292,20 @@ fun ChildStatusScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Daily Limit: ${dailyLimit / 60}h ${dailyLimit % 60}m",
+                            text = if (isUnlimited) {
+                                stringResource(id = R.string.daily_limit_unlimited)
+                            } else {
+                                stringResource(id = R.string.daily_limit_hm_fmt, dailyLimit / 60, dailyLimit % 60)
+                            },
                             fontSize = 12.sp,
                             color = TextSecondary
                         )
                         Text(
-                            text = "Remaining: ${remainingMins / 60}h ${remainingMins % 60}m",
+                            text = if (isUnlimited) {
+                                stringResource(id = R.string.unlimited)
+                            } else {
+                                stringResource(id = R.string.remaining_hm_fmt, remainingMins / 60, remainingMins % 60)
+                            },
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = usageTint
@@ -309,7 +323,7 @@ fun ChildStatusScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = "Protection & Keep-Alive Permissions",
+                        text = stringResource(id = R.string.protection_permissions_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
@@ -407,8 +421,8 @@ fun ChildStatusScreen(
                             active = areAppNotificationsDisabled,
                             icon = Icons.Default.NotificationsOff,
                             onRequest = onRequestDisableAppNotifications,
-                            activeLabel = "HIDDEN",
-                            actionLabel = "Turn Off",
+                            activeLabel = stringResource(id = R.string.hidden_pill),
+                            actionLabel = stringResource(id = R.string.turn_off),
                             clickableWhenActive = true
                         )
                         HorizontalDivider(color = CardBorder.copy(alpha = 0.6f))
@@ -439,7 +453,7 @@ fun ChildStatusScreen(
                                 }
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = "App Camouflage",
+                                    text = stringResource(id = R.string.app_camouflage),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = TextPrimary
@@ -453,7 +467,7 @@ fun ChildStatusScreen(
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                     border = BorderStroke(1.dp, CardBorder)
                                 ) {
-                                    Text("Hide Icon", fontSize = 11.sp, color = TextPrimary)
+                                    Text(stringResource(id = R.string.hide_icon), fontSize = 11.sp, color = TextPrimary)
                                 }
                                 OutlinedButton(
                                     onClick = { onToggleCamouflage(false) },
@@ -461,7 +475,7 @@ fun ChildStatusScreen(
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                     border = BorderStroke(1.dp, CardBorder)
                                 ) {
-                                    Text("Show Icon", fontSize = 11.sp, color = TextPrimary)
+                                    Text(stringResource(id = R.string.show_icon), fontSize = 11.sp, color = TextPrimary)
                                 }
                             }
                         }
@@ -481,7 +495,7 @@ fun ChildStatusScreen(
                 Icon(Icons.Default.PhoneInTalk, contentDescription = null, tint = Color.White)
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "Emergency Call / Contact Parent",
+                    text = stringResource(id = R.string.emergency_call_parent),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White

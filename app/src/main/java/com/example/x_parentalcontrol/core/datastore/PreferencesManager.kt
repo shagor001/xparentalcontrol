@@ -47,6 +47,9 @@ class PreferencesManager(private val context: Context) {
 
         // Persisted app language code (preserved across logout)
         private val APP_LANGUAGE_KEY = stringPreferencesKey("app_language_code")
+
+        // Persisted theme mode: LIGHT (default), DARK, SYSTEM (preserved across logout)
+        private val THEME_MODE_KEY = stringPreferencesKey("app_theme_mode")
     }
 
     val deviceIdFlow: Flow<String> = context.dataStore.data.map { prefs ->
@@ -114,6 +117,21 @@ class PreferencesManager(private val context: Context) {
     suspend fun setAppLanguage(languageCode: String) {
         context.dataStore.edit { prefs ->
             prefs[APP_LANGUAGE_KEY] = languageCode
+        }
+    }
+
+    val themeModeFlow: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[THEME_MODE_KEY] ?: "DARK"
+    }
+
+    suspend fun setThemeMode(mode: String) {
+        val normalized = when (mode.uppercase()) {
+            "DARK" -> "DARK"
+            "SYSTEM" -> "SYSTEM"
+            else -> "LIGHT"
+        }
+        context.dataStore.edit { prefs ->
+            prefs[THEME_MODE_KEY] = normalized
         }
     }
 
@@ -318,9 +336,13 @@ class PreferencesManager(private val context: Context) {
     suspend fun clear() {
         context.dataStore.edit { prefs ->
             val preservedLanguage = prefs[APP_LANGUAGE_KEY]
+            val preservedThemeMode = prefs[THEME_MODE_KEY]
             prefs.clear()
             if (!preservedLanguage.isNullOrBlank()) {
                 prefs[APP_LANGUAGE_KEY] = preservedLanguage
+            }
+            if (!preservedThemeMode.isNullOrBlank()) {
+                prefs[THEME_MODE_KEY] = preservedThemeMode
             }
         }
     }

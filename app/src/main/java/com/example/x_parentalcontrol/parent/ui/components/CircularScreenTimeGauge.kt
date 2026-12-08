@@ -72,6 +72,7 @@ fun CircularScreenTimeGauge(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            val trackRingColor = MaterialTheme.colorScheme.surfaceContainerHighest
             Box(
                 modifier = Modifier.size(180.dp),
                 contentAlignment = Alignment.Center
@@ -81,7 +82,7 @@ fun CircularScreenTimeGauge(
 
                     // Background Track Ring
                     drawArc(
-                        color = Color(0xFF2A364F),
+                        color = trackRingColor,
                         startAngle = 135f,
                         sweepAngle = 270f,
                         useCenter = false,

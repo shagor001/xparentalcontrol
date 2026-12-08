@@ -38,9 +38,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.core.model.ContactItem
 import com.example.x_parentalcontrol.ui.components.GuardianEmptyState
 import com.example.x_parentalcontrol.ui.components.GuardianLoadingState
@@ -79,10 +81,10 @@ fun ContactsListScreen(
         topBar = {
             TopAppBar(
                 colors = guardianTopBarColors(),
-                title = { Text("Device Contacts (${contacts.size})", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(id = R.string.device_contacts_fmt, contacts.size), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(id = R.string.back))
                     }
                 }
             )
@@ -98,21 +100,21 @@ fun ContactsListScreen(
             GuardianSearchField(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
-                placeholder = "Search contact name or phone number..."
+                placeholder = stringResource(id = R.string.search_contact_phone)
             )
 
             if (isLoading && filteredContacts.isEmpty()) {
                 GuardianLoadingState(
-                    title = "Loading contacts...",
-                    subtitle = "Fetching saved contacts from the child device.",
+                    title = stringResource(id = R.string.loading_contacts),
+                    subtitle = stringResource(id = R.string.loading_contacts_sub),
                     accentColor = Color(0xFF60A5FA),
                     modifier = Modifier.weight(1f)
                 )
             } else if (filteredContacts.isEmpty()) {
                 GuardianEmptyState(
                     icon = Icons.Default.Contacts,
-                    title = "No contacts synced",
-                    subtitle = "Saved contacts from the child device will appear here.",
+                    title = stringResource(id = R.string.no_contacts_synced),
+                    subtitle = stringResource(id = R.string.no_contacts_synced_sub),
                     accentColor = Color(0xFF60A5FA),
                     modifier = Modifier.weight(1f)
                 )
@@ -172,7 +174,7 @@ fun ContactRowItem(contact: ContactItem) {
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = contact.displayName.ifBlank { "Unnamed Contact" },
+                    text = contact.displayName.ifBlank { stringResource(id = R.string.unnamed_contact) },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary

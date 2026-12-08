@@ -13,9 +13,12 @@ import com.example.x_parentalcontrol.core.model.ContactItem
 class ContactRepository(private val context: Context) {
 
     private var contentObserver: ContentObserver? = null
+    private val observerHandler = Handler(Looper.getMainLooper())
+    private var pendingDebounceRunnable: Runnable? = null
 
     companion object {
         private const val TAG = "ContactRepository"
+        private const val OBSERVER_DEBOUNCE_MS = 30_000L
     }
 
     fun hasContactPermission(): Boolean {
@@ -29,11 +32,14 @@ class ContactRepository(private val context: Context) {
         if (contentObserver != null || !hasContactPermission()) return
 
         try {
-            contentObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            contentObserver = object : ContentObserver(observerHandler) {
                 override fun onChange(selfChange: Boolean, uri: Uri?) {
                     super.onChange(selfChange, uri)
-                    Log.i(TAG, "Contacts database changed! URI: $uri")
-                    onContactChanged()
+                    Log.d(TAG, "Contacts database changed (debouncing 30s). URI: $uri")
+                    pendingDebounceRunnable?.let { observerHandler.removeCallbacks(it) }
+                    val runnable = Runnable { onContactChanged() }
+                    pendingDebounceRunnable = runnable
+                    observerHandler.postDelayed(runnable, OBSERVER_DEBOUNCE_MS)
                 }
             }
 
@@ -42,13 +48,15 @@ class ContactRepository(private val context: Context) {
                 true,
                 contentObserver!!
             )
-            Log.i(TAG, "Registered ContactsContract ContentObserver for real-time contact detection.")
+            Log.i(TAG, "Registered debounced ContactsContract ContentObserver.")
         } catch (e: Exception) {
             Log.e(TAG, "Failed registering Contacts ContentObserver: ${e.message}")
         }
     }
 
     fun unregisterContactObserver() {
+        pendingDebounceRunnable?.let { observerHandler.removeCallbacks(it) }
+        pendingDebounceRunnable = null
         contentObserver?.let {
             try {
                 context.contentResolver.unregisterContentObserver(it)

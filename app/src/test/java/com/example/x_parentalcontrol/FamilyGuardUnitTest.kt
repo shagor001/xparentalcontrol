@@ -2,6 +2,7 @@ package com.example.x_parentalcontrol
 
 import com.example.x_parentalcontrol.core.model.BedtimeSchedule
 import com.example.x_parentalcontrol.core.model.DevicePolicy
+import com.example.x_parentalcontrol.core.model.NotificationLogItem
 import com.example.x_parentalcontrol.core.model.SchoolTimeSchedule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -209,5 +210,51 @@ class FamilyGuardUnitTest {
         val htmlBytes = "<!DOCTYPE html><html>".toByteArray()
         assertFalse(helper.isValidApkMagicBytes(htmlBytes, htmlBytes.size))
         assertTrue(helper.isLikelyHtml(htmlBytes, htmlBytes.size, "text/html; charset=utf-8"))
+    }
+
+    @Test
+    fun testInstantMessagingAllowlist_excludesCallLogsFromMessagesWithoutFalsePositives() {
+        val allowlist = com.example.x_parentalcontrol.core.model.InstantMessagingAllowlist
+
+        // Call notifications & in-chat call bubbles from IM apps must be excluded from Messages
+        val callItems = listOf(
+            NotificationLogItem(packageName = "com.whatsapp", appName = "WhatsApp", title = "📥 Mom", text = "Incoming voice call"),
+            NotificationLogItem(packageName = "com.whatsapp", appName = "WhatsApp", title = "📥 Mom", text = "Missed video call"),
+            NotificationLogItem(packageName = "com.facebook.orca", appName = "Messenger", title = "📥 Rahul", text = "Ongoing voice call"),
+            NotificationLogItem(packageName = "com.facebook.orca", appName = "Messenger", title = "💬 Chat with: Rahul", text = "Voice call · 2 min"),
+            NotificationLogItem(packageName = "com.imo.android.imoim", appName = "imo", title = "📥 Dad", text = "Calling..."),
+            NotificationLogItem(packageName = "com.whatsapp", appName = "WhatsApp", title = "📥 Missed voice call", text = "Mom"),
+            NotificationLogItem(packageName = "com.whatsapp", appName = "WhatsApp", title = "📥 WhatsApp", text = "2 missed voice calls"),
+            NotificationLogItem(packageName = "com.facebook.orca", appName = "Messenger", title = "📥 Messenger", text = "You missed a call from Sara"),
+            NotificationLogItem(packageName = "com.whatsapp", appName = "WhatsApp", title = "📥 Mom", text = "Dialing..."),
+            NotificationLogItem(packageName = "com.google.android.dialer", appName = "Phone", title = "📥 Mom", text = "Incoming call")
+        )
+        callItems.forEach { item ->
+            assertFalse("Expected call item to be excluded from Messages: $item", allowlist.isAllowedNotificationLog(item))
+        }
+
+        // Normal chat messages (even mentioning the word "call") must remain allowed
+        val chatItems = listOf(
+            NotificationLogItem(packageName = "com.whatsapp", appName = "WhatsApp", title = "📥 Mom", text = "Please call me when you get home"),
+            NotificationLogItem(packageName = "com.facebook.orca", appName = "Messenger", title = "📥 Rahul", text = "Did you call dad?"),
+            NotificationLogItem(packageName = "com.whatsapp", appName = "WhatsApp", title = "📥 Sara", text = "Can we do a voice call tonight?"),
+            NotificationLogItem(packageName = "com.whatsapp", appName = "WhatsApp", title = "📥 Mom", text = "Dad called you earlier about dinner"),
+            NotificationLogItem(packageName = "com.google.android.apps.messaging", appName = "SMS Messages", title = "📩 SMS from: +123456", text = "Call me at 5")
+        )
+        chatItems.forEach { item ->
+            assertTrue("Expected chat item to be allowed in Messages: $item", allowlist.isAllowedNotificationLog(item))
+        }
+
+        // Call type & duration inference for routing IM calls into call_logs
+        assertEquals("MISSED", allowlist.inferCallType("Mom", "Missed video call", null))
+        assertEquals("MISSED", allowlist.inferCallType("Mom", "Voice call", "missed_call"))
+        assertEquals("REJECTED", allowlist.inferCallType("Mom", "Call declined", null))
+        assertEquals("OUTGOING", allowlist.inferCallType("Mom", "Calling...", null))
+        assertEquals("OUTGOING", allowlist.inferCallType("Mom", "Dialing...", null))
+        assertEquals("INCOMING", allowlist.inferCallType("Mom", "Incoming voice call", "call"))
+
+        assertEquals(135L, allowlist.parseCallDurationSeconds("Voice call · 02:15"))
+        assertEquals(3723L, allowlist.parseCallDurationSeconds("Video call 1:02:03"))
+        assertEquals(300L, allowlist.parseCallDurationSeconds("Voice call · 5 min"))
     }
 }

@@ -93,28 +93,63 @@ class ScreenTimeEnforcerWorker(
                 android.Manifest.permission.ACCESS_COARSE_LOCATION
             ) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
-        val updatedDevice = ChildDevice(
-            deviceId = deviceId,
-            familyId = familyId,
-            deviceName = deviceName,
-            model = android.os.Build.MODEL,
-            androidVersion = android.os.Build.VERSION.RELEASE,
-            isOnline = true,
-            isEnrolled = true,
-            isDeviceOwner = deviceOwnerManager.isDeviceOwner(),
-            hasUsageAccess = usageStatsRepo.hasUsageAccess(),
-            hasNotificationAccess = FamilyGuardNotificationService.isNotificationListenerEnabled(context),
-            hasLocationAccess = hasLocation,
-            batteryLevel = batteryPct,
-            lastSyncTimestamp = System.currentTimeMillis()
-        )
-        firestoreRepo.updateChildDeviceStatus(updatedDevice)
+        val isOwner = deviceOwnerManager.isDeviceOwner()
+        val hasUsage = usageStatsRepo.hasUsageAccess()
+        val hasNotif = FamilyGuardNotificationService.isNotificationListenerEnabled(context)
 
-        if (!deviceOwnerManager.isDeviceOwner()) {
+        if (com.example.x_parentalcontrol.core.device.ChildSyncCache.shouldSyncDeviceStatus(
+                context = context,
+                batteryPct = batteryPct,
+                isOwner = isOwner,
+                hasUsage = hasUsage,
+                hasNotif = hasNotif,
+                hasLocation = hasLocation,
+                minIntervalMs = 600_000L
+            )
+        ) {
+            val updatedDevice = ChildDevice(
+                deviceId = deviceId,
+                familyId = familyId,
+                deviceName = deviceName,
+                model = android.os.Build.MODEL,
+                androidVersion = android.os.Build.VERSION.RELEASE,
+                isOnline = true,
+                isEnrolled = true,
+                isDeviceOwner = isOwner,
+                hasUsageAccess = hasUsage,
+                hasNotificationAccess = hasNotif,
+                hasLocationAccess = hasLocation,
+                batteryLevel = batteryPct,
+                lastSyncTimestamp = System.currentTimeMillis()
+            )
+            firestoreRepo.updateChildDeviceStatus(updatedDevice)
+            com.example.x_parentalcontrol.core.device.ChildSyncCache.recordDeviceStatusSynced(
+                context = context,
+                batteryPct = batteryPct,
+                isOwner = isOwner,
+                hasUsage = hasUsage,
+                hasNotif = hasNotif,
+                hasLocation = hasLocation
+            )
+        }
+
+        if (!isOwner) {
             Log.w(TAG, "Device Owner not provisioned; skipping system suspension enforcement")
-            if (usageStatsRepo.hasUsageAccess()) {
+            if (hasUsage) {
                 val report = usageStatsRepo.getTodayUsageReport(deviceId)
-                firestoreRepo.uploadUsageReport(familyId, report)
+                if (com.example.x_parentalcontrol.core.device.ChildSyncCache.shouldSyncUsageReport(
+                        context = context,
+                        dateKey = report.date,
+                        totalUsageMinutes = report.totalForegroundMinutes
+                    )
+                ) {
+                    firestoreRepo.uploadUsageReport(familyId, report)
+                    com.example.x_parentalcontrol.core.device.ChildSyncCache.recordUsageReportSynced(
+                        context = context,
+                        dateKey = report.date,
+                        totalUsageMinutes = report.totalForegroundMinutes
+                    )
+                }
             }
             return Result.success()
         }
@@ -211,9 +246,21 @@ class ScreenTimeEnforcerWorker(
             firestoreRepo.recordEnforcementEvent(familyId, event)
         }
 
-        // Sync today's usage report to Firestore
+        // Sync today's usage report to Firestore only when total usage changed (or hourly refresh)
         val report = usageStatsRepo.getTodayUsageReport(deviceId)
-        firestoreRepo.uploadUsageReport(familyId, report)
+        if (com.example.x_parentalcontrol.core.device.ChildSyncCache.shouldSyncUsageReport(
+                context = context,
+                dateKey = report.date,
+                totalUsageMinutes = report.totalForegroundMinutes
+            )
+        ) {
+            firestoreRepo.uploadUsageReport(familyId, report)
+            com.example.x_parentalcontrol.core.device.ChildSyncCache.recordUsageReportSynced(
+                context = context,
+                dateKey = report.date,
+                totalUsageMinutes = report.totalForegroundMinutes
+            )
+        }
 
         return Result.success()
     }

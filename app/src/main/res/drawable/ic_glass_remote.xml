@@ -1,0 +1,58 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <!-- Cyan wireless signal arcs -->
+    <path
+        android:pathData="M15,11.5 C19.8,7.3 28.2,7.3 33,11.5"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeColor="#FF7DD3FC" />
+    <path
+        android:pathData="M18.5,15 C21.6,12.4 26.4,12.4 29.5,15"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeColor="#CC38BDF8" />
+
+    <!-- Frosted blue remote body -->
+    <path
+        android:pathData="M18,18 L30,18 C32.76,18 35,20.24 35,23 L35,38 C35,40.76 32.76,43 30,43 L18,43 C15.24,43 13,40.76 13,38 L13,23 C13,20.24 15.24,18 18,18 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="14"
+                android:startY="18"
+                android:endX="34"
+                android:endY="43"
+                android:type="linear">
+                <item android:color="#FF93C5FD" android:offset="0.0" />
+                <item android:color="#FF3B82F6" android:offset="0.45" />
+                <item android:color="#FF1D4ED8" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Rim highlight -->
+    <path
+        android:pathData="M18,18.75 L30,18.75 C32.35,18.75 34.25,20.65 34.25,23 L34.25,38 C34.25,40.35 32.35,42.25 30,42.25 L18,42.25 C15.65,42.25 13.75,40.35 13.75,38 L13.75,23 C13.75,20.65 15.65,18.75 18,18.75 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#66FFFFFF" />
+
+    <!-- Luminous power/action circle -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M24,22 A3.5,3.5 0 1,0 24,29 A3.5,3.5 0 1,0 24,22 Z" />
+
+    <!-- Control buttons -->
+    <path
+        android:fillColor="#D9FFFFFF"
+        android:pathData="M19.5,32 A1.8,1.8 0 1,0 19.5,35.6 A1.8,1.8 0 1,0 19.5,32 Z" />
+    <path
+        android:fillColor="#D9FFFFFF"
+        android:pathData="M28.5,32 A1.8,1.8 0 1,0 28.5,35.6 A1.8,1.8 0 1,0 28.5,32 Z" />
+    <path
+        android:fillColor="#B3FFFFFF"
+        android:pathData="M21,37.8 L27,37.8 C27.8,37.8 28.5,38.4 28.5,39.2 C28.5,40 27.8,40.6 27,40.6 L21,40.6 C20.2,40.6 19.5,40 19.5,39.2 C19.5,38.4 20.2,37.8 21,37.8 Z" />
+</vector>

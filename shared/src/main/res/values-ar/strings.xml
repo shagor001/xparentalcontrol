@@ -1,0 +1,21 @@
+<resources>
+    <string name="shared_app_name">الوحدة المشتركة</string>
+    <string name="interval_5m">5 دقائق</string>
+    <string name="interval_15m">15 دقيقة</string>
+    <string name="interval_30m">30 دقيقة</string>
+    <string name="interval_1h">ساعة واحدة</string>
+    <string name="interval_2h">ساعتان</string>
+    <string name="interval_4h">4 ساعات</string>
+    <string name="interval_8h">8 ساعات</string>
+    <string name="interval_12h">12 ساعة</string>
+    <string name="interval_minutes_fmt">%1$d دقيقة</string>
+    <string name="interval_hours_fmt">%1$d ساعات</string>
+    <string name="plan_name_free">الخطة المجانية</string>
+    <string name="plan_name_pro">خطة برو</string>
+    <string name="plan_name_vip">خطة VIP</string>
+    <string name="plan_name_custom">خطة مخصصة</string>
+    <string name="status_active">نشط</string>
+    <string name="status_expired">منتهي</string>
+    <string name="status_suspended">معلّق</string>
+    <string name="status_pending_approval">بانتظار الموافقة</string>
+</resources>

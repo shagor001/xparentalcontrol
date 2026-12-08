@@ -19,6 +19,7 @@ import com.example.x_parentalcontrol.core.firebase.FirebaseAuthRepository
 import com.example.x_parentalcontrol.core.firebase.FirestoreRepository
 import com.example.x_parentalcontrol.core.model.BedtimeSchedule
 import com.example.x_parentalcontrol.core.model.DevicePolicy
+import com.example.x_parentalcontrol.core.model.InstantMessagingAllowlist
 import com.example.x_parentalcontrol.core.model.NotificationLogItem
 import com.example.x_parentalcontrol.core.model.PolicyRuleCodec
 import com.example.x_parentalcontrol.core.model.SchoolTimeSchedule
@@ -75,6 +76,10 @@ class FamilyGuardAccessibilityService : AccessibilityService() {
         private const val BULK_UNSEEN_SEED_THRESHOLD = 3
         private const val MAX_SEEN_BUBBLES_PER_APP = 500
 
+        @Volatile
+        var activeInstance: FamilyGuardAccessibilityService? = null
+            private set
+
         fun isAccessibilityServiceEnabled(context: Context): Boolean {
             val prefString = Settings.Secure.getString(
                 context.contentResolver,
@@ -105,36 +110,8 @@ class FamilyGuardAccessibilityService : AccessibilityService() {
             "com.ucmobile.intl"                // UC Browser
         )
 
-        // Social Media Apps (SMS is excluded because SmsReceiver handles native SMS with 0 scroll noise)
-        val CHAT_MONITOR_PACKAGES = setOf(
-            "com.facebook.katana",             // Facebook
-            "com.facebook.orca",               // Facebook Messenger
-            "com.facebook.lite",               // Facebook Lite
-            "com.facebook.mlite",              // Messenger Lite
-            "com.whatsapp",                    // WhatsApp
-            "com.whatsapp.w4b",                // WhatsApp Business
-            "com.google.android.talk",         // Google Hangouts
-            "com.google.android.apps.dynamite",// Google Chat
-            "com.skype.raider",                // Skype
-            "com.skype.m2",                    // Skype Lite
-            "jp.naver.line.android",           // LINE
-            "kik.android",                     // Kik
-            "com.viber.voip",                  // Viber
-            "com.tinder",                      // Tinder
-            "com.snapchat.android",            // Snapchat
-            "org.telegram.messenger",          // Telegram
-            "org.telegram.plus",               // Telegram Plus
-            "com.hike.chat.geek",              // Hike
-            "com.google.android.gm",           // Gmail
-            "com.twitter.android",             // Twitter / X
-            "com.instagram.android",           // Instagram
-            "com.imo.android.imoim",           // IMO
-            "com.imo.android.imoimbeta",       // IMO Beta
-            "com.tencent.mm",                  // WeChat
-            "com.tango.image",                 // Tango
-            "com.google.android.youtube",      // YouTube
-            "org.thoughtcrime.securesms"       // Signal
-        )
+        // Social / Instant Messaging apps (strictly aligned with InstantMessagingAllowlist; native SMS is handled by SmsReceiver)
+        val CHAT_MONITOR_PACKAGES: Set<String> = InstantMessagingAllowlist.ALLOWED_IM_PACKAGES
 
         private val UI_NOISE_KEYWORDS = setOf(
             "delivered", "sent", "send", "active now", "message", "open inbox in messenger",
@@ -157,6 +134,7 @@ class FamilyGuardAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        activeInstance = this
         Log.i(TAG, "FamilyGuard Accessibility Protection Service connected!")
         val prefsManager = PreferencesManager(applicationContext)
         scope.launch {
@@ -734,6 +712,9 @@ class FamilyGuardAccessibilityService : AccessibilityService() {
 
         if (UI_NOISE_KEYWORDS.contains(lower)) return true
 
+        // Skip in-chat call history bubbles (e.g. "Missed voice call", "Voice call · 2 min")
+        if (InstantMessagingAllowlist.isCallEventSegment(text)) return true
+
         if (lower.length <= 2 && lower.contains(Regex("[\\uD83C-\\uDBFF\\uDC00-\\uDFFF\\u2600-\\u27BF]"))) {
             return true
         }
@@ -1023,7 +1004,17 @@ class FamilyGuardAccessibilityService : AccessibilityService() {
         Log.w(TAG, "Accessibility service interrupted")
     }
 
+    override fun onUnbind(intent: Intent?): Boolean {
+        if (activeInstance === this) {
+            activeInstance = null
+        }
+        return super.onUnbind(intent)
+    }
+
     override fun onDestroy() {
+        if (activeInstance === this) {
+            activeInstance = null
+        }
         mainHandler.removeCallbacksAndMessages(null)
         super.onDestroy()
     }

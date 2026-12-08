@@ -47,10 +47,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.core.model.AppInventoryItem
 import com.example.x_parentalcontrol.ui.components.GuardianEmptyState
 import com.example.x_parentalcontrol.ui.components.GuardianFilterChip
@@ -116,10 +118,10 @@ fun AppBlockingScreen(
         topBar = {
             TopAppBar(
                 colors = guardianTopBarColors(),
-                title = { Text("Application Blocking", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(id = R.string.app_blocking_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(id = R.string.back))
                     }
                 }
             )
@@ -153,7 +155,7 @@ fun AppBlockingScreen(
                     )
                 ) {
                     Text(
-                        text = "Save & Enforce Blocks (${blockedSet.size} Blocked)",
+                        text = stringResource(id = R.string.save_enforce_blocks_fmt, blockedSet.size),
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     )
@@ -171,7 +173,7 @@ fun AppBlockingScreen(
             GuardianSearchField(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
-                placeholder = "Search installed applications..."
+                placeholder = stringResource(id = R.string.search_installed_apps)
             )
 
             Row(
@@ -181,13 +183,13 @@ fun AppBlockingScreen(
                 GuardianFilterChip(
                     selected = !filterShowBlockedOnly,
                     onClick = { filterShowBlockedOnly = false },
-                    label = "All Apps (${appInventory.size})",
+                    label = stringResource(id = R.string.all_apps_fmt, appInventory.size),
                     accentColor = PrimaryAccent
                 )
                 GuardianFilterChip(
                     selected = filterShowBlockedOnly,
                     onClick = { filterShowBlockedOnly = true },
-                    label = "Blocked Only (${blockedSet.size})",
+                    label = stringResource(id = R.string.blocked_only_fmt, blockedSet.size),
                     accentColor = DangerRed
                 )
             }
@@ -195,8 +197,8 @@ fun AppBlockingScreen(
             if (filteredApps.isEmpty()) {
                 GuardianEmptyState(
                     icon = Icons.Default.Apps,
-                    title = "No applications found",
-                    subtitle = "Try clearing your search or switching filters.",
+                    title = stringResource(id = R.string.no_apps_found),
+                    subtitle = stringResource(id = R.string.try_clearing_search),
                     modifier = Modifier.weight(1f)
                 )
             } else {

@@ -38,10 +38,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.ui.theme.DangerContainerDark
 import com.example.x_parentalcontrol.ui.theme.DangerRed
 import com.example.x_parentalcontrol.ui.theme.DarkBackground
@@ -64,9 +66,9 @@ fun RoleSelectionScreen(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFF0E162B),
-                        DarkBackground,
-                        DarkBackground
+                        MaterialTheme.colorScheme.surfaceContainer,
+                        MaterialTheme.colorScheme.background,
+                        MaterialTheme.colorScheme.background
                     )
                 )
             )
@@ -107,7 +109,7 @@ fun RoleSelectionScreen(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "google-services.json is missing from app/ directory. Online authentication and remote policy sync require Firebase setup.",
+                                text = stringResource(R.string.firebase_missing_warning),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color(0xFFFDA4AF)
                             )
@@ -141,7 +143,7 @@ fun RoleSelectionScreen(
                 Spacer(modifier = Modifier.height(18.dp))
 
                 Text(
-                    text = "X-Parental Control",
+                    text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.ExtraBold,
                     color = TextPrimary,
@@ -151,7 +153,7 @@ fun RoleSelectionScreen(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "Transparent & Secure Family Protection",
+                    text = stringResource(R.string.tagline),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     textAlign = TextAlign.Center
@@ -185,13 +187,13 @@ fun RoleSelectionScreen(
                             Spacer(modifier = Modifier.width(14.dp))
                             Column {
                                 Text(
-                                    text = "Parent Console",
+                                    text = stringResource(R.string.parent_console),
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = TextPrimary
                                 )
                                 Text(
-                                    text = "Monitor & manage family devices",
+                                    text = stringResource(R.string.parent_console_desc),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = PrimaryAccent
                                 )
@@ -201,7 +203,7 @@ fun RoleSelectionScreen(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
-                            text = "Configure screen-time limits, set bedtime schedules, block apps, and review real-time activity reports.",
+                            text = stringResource(R.string.parent_console_detail),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary,
                             lineHeight = 18.sp
@@ -220,7 +222,7 @@ fun RoleSelectionScreen(
                                 contentColor = Color.White
                             )
                         ) {
-                            Text("Continue as Parent", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(stringResource(R.string.continue_as_parent), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                             Spacer(modifier = Modifier.width(8.dp))
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
@@ -259,13 +261,13 @@ fun RoleSelectionScreen(
                             Spacer(modifier = Modifier.width(14.dp))
                             Column {
                                 Text(
-                                    text = "Child Device",
+                                    text = stringResource(R.string.child_device),
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = TextPrimary
                                 )
                                 Text(
-                                    text = "Protected endpoint & policy enforcer",
+                                    text = stringResource(R.string.child_device_desc),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = SecondaryAccent
                                 )
@@ -275,7 +277,7 @@ fun RoleSelectionScreen(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
-                            text = "Enrolls device with Device Owner protection, applies parent policies, and shows transparent restriction disclosures.",
+                            text = stringResource(R.string.child_device_detail),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary,
                             lineHeight = 18.sp
@@ -292,7 +294,7 @@ fun RoleSelectionScreen(
                             border = BorderStroke(1.dp, SecondaryAccent.copy(alpha = 0.6f)),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = SecondaryAccent)
                         ) {
-                            Text("Setup Child Device", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(stringResource(R.string.setup_child_device), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
                     }
                 }
@@ -311,7 +313,7 @@ fun RoleSelectionScreen(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back to Language Selection",
+                contentDescription = stringResource(R.string.select_language),
                 tint = TextPrimary,
                 modifier = Modifier.size(24.dp)
             )

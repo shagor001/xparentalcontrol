@@ -1,0 +1,54 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <!-- Back glass glow plate -->
+    <path
+        android:pathData="M10,8 L38,8 C41.31,8 44,10.69 44,14 L44,30 C44,33.31 41.31,36 38,36 L22,36 L13,42.5 C12.1,43.15 11,42.5 11,41.4 L11,36 L10,36 C6.69,36 4,33.31 4,30 L4,14 C4,10.69 6.69,8 10,8 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="8"
+                android:startY="6"
+                android:endX="40"
+                android:endY="42"
+                android:type="linear">
+                <item android:color="#FF67E8F9" android:offset="0.0" />
+                <item android:color="#FF38BDF8" android:offset="0.45" />
+                <item android:color="#FF2563EB" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Inner frosted glass sheen -->
+    <path
+        android:pathData="M10.5,9.5 L37.5,9.5 C40.26,9.5 42.5,11.74 42.5,14.5 L42.5,22 C33,24.5 19,21 5.5,24 L5.5,14.5 C5.5,11.74 7.74,9.5 10.5,9.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="24"
+                android:startY="9"
+                android:endX="24"
+                android:endY="25"
+                android:type="linear">
+                <item android:color="#66FFFFFF" android:offset="0.0" />
+                <item android:color="#00FFFFFF" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Specular rim stroke -->
+    <path
+        android:pathData="M10,8.75 L38,8.75 C40.9,8.75 43.25,11.1 43.25,14 L43.25,30 C43.25,32.9 40.9,35.25 38,35.25 L21.7,35.25 L11.75,42 L11.75,35.25 L10,35.25 C7.1,35.25 4.75,32.9 4.75,30 L4.75,14 C4.75,11.1 7.1,8.75 10,8.75 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#55FFFFFF" />
+
+    <!-- Crisp luminous message lines -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M13,18.5 C13,17.4 13.9,16.5 15,16.5 L33,16.5 C34.1,16.5 35,17.4 35,18.5 C35,19.6 34.1,20.5 33,20.5 L15,20.5 C13.9,20.5 13,19.6 13,18.5 Z" />
+    <path
+        android:fillColor="#D9FFFFFF"
+        android:pathData="M13,25.5 C13,24.4 13.9,23.5 15,23.5 L26.5,23.5 C27.6,23.5 28.5,24.4 28.5,25.5 C28.5,26.6 27.6,27.5 26.5,27.5 L15,27.5 C13.9,27.5 13,26.6 13,25.5 Z" />
+</vector>

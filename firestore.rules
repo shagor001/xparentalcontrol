@@ -338,7 +338,7 @@ service cloud.firestore {
     function isValidCallLog(data, deviceId, logId) {
       return hasOnlyAllowedFields([
                'logId', 'deviceId', 'callerName', 'phoneNumber',
-               'callType', 'durationSeconds', 'audioBase64', 'timestamp'
+               'callType', 'durationSeconds', 'audioBase64', 'hasRecording', 'timestamp'
              ]) &&
              hasRequiredFields(['logId', 'deviceId', 'callType', 'durationSeconds', 'timestamp']) &&
              data.logId == logId &&
@@ -350,6 +350,20 @@ service cloud.firestore {
              data.callType in ['INCOMING', 'OUTGOING', 'MISSED', 'REJECTED', 'CALL', 'UNKNOWN', ''] &&
              data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
              (!('audioBase64' in data) || validStr(data.audioBase64, 0, 950000)) &&
+             (!('hasRecording' in data) || data.hasRecording is bool) &&
+             data.timestamp is int && data.timestamp >= 0;
+    }
+
+    function isValidCallAudio(data, deviceId, logId) {
+      return hasOnlyAllowedFields([
+               'logId', 'deviceId', 'audioBase64', 'timestamp'
+             ]) &&
+             hasRequiredFields(['logId', 'deviceId', 'audioBase64', 'timestamp']) &&
+             data.logId == logId &&
+             validStr(data.logId, 1, 128) &&
+             data.deviceId == deviceId &&
+             validStr(data.deviceId, 1, 128) &&
+             validStr(data.audioBase64, 1, 950000) &&
              data.timestamp is int && data.timestamp >= 0;
     }
 
@@ -671,6 +685,13 @@ service cloud.firestore {
           allow read: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
           allow create, update: if isDeviceAuthOwner(familyId, deviceId) &&
                                    isValidCallLog(request.resource.data, deviceId, logId);
+          allow delete: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+        }
+
+        match /call_audio/{logId} {
+          allow read: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
+          allow create, update: if isDeviceAuthOwner(familyId, deviceId) &&
+                                   isValidCallAudio(request.resource.data, deviceId, logId);
           allow delete: if isAdmin() || isFamilyOwner(familyId) || isDeviceAuthOwner(familyId, deviceId);
         }
 

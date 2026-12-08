@@ -1,0 +1,21 @@
+<resources>
+    <string name="shared_app_name">Módulo Compartido</string>
+    <string name="interval_5m">5 Minutos</string>
+    <string name="interval_15m">15 Minutos</string>
+    <string name="interval_30m">30 Minutos</string>
+    <string name="interval_1h">1 Hora</string>
+    <string name="interval_2h">2 Horas</string>
+    <string name="interval_4h">4 Horas</string>
+    <string name="interval_8h">8 Horas</string>
+    <string name="interval_12h">12 Horas</string>
+    <string name="interval_minutes_fmt">%1$d Minutos</string>
+    <string name="interval_hours_fmt">%1$d Horas</string>
+    <string name="plan_name_free">Plan Gratis</string>
+    <string name="plan_name_pro">Plan Pro</string>
+    <string name="plan_name_vip">Plan VIP</string>
+    <string name="plan_name_custom">Plan Personalizado</string>
+    <string name="status_active">Activo</string>
+    <string name="status_expired">Expirado</string>
+    <string name="status_suspended">Suspendido</string>
+    <string name="status_pending_approval">Pendiente de Aprobación</string>
+</resources>

@@ -11,42 +11,37 @@ import android.util.Log
 import com.example.x_parentalcontrol.core.datastore.PreferencesManager
 import com.example.x_parentalcontrol.core.firebase.FirebaseAuthRepository
 import com.example.x_parentalcontrol.core.firebase.FirestoreRepository
+import com.example.x_parentalcontrol.core.model.CallLogItem
+import com.example.x_parentalcontrol.core.model.InstantMessagingAllowlist
 import com.example.x_parentalcontrol.core.model.NotificationLogItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 class FamilyGuardNotificationService : NotificationListenerService() {
+
+    private data class ActiveImCallSession(
+        val logId: String,
+        val callType: String,
+        val lastWriteMs: Long
+    )
 
     private val authRepo = FirebaseAuthRepository()
     private val firestoreRepo = FirestoreRepository()
     private val scope = CoroutineScope(Dispatchers.IO)
     private var lastCapturedKey: String = ""
     private var lastCapturedTime: Long = 0L
+    private val activeImCallSessions = ConcurrentHashMap<String, ActiveImCallSession>()
+    private val lastImCallPkgTime = ConcurrentHashMap<String, Long>()
 
     companion object {
         private const val TAG = "NotificationListener"
-
-        // Ignore SMS packages because SmsReceiver handles native SMS with exact sender & body
-        private val SMS_PACKAGES = setOf(
-            "com.google.android.apps.messaging",
-            "com.samsung.android.messaging",
-            "com.android.mms"
-        )
-
-        // Ignore Android System & Utility noise packages
-        private val SYSTEM_NOISE_PACKAGES = setOf(
-            "android",
-            "com.android.systemui",
-            "com.google.android.gms",
-            "com.android.vending",
-            "com.google.android.apps.wellbeing",
-            "com.android.settings",
-            "com.google.android.googlequicksearchbox",
-            "com.google.android.inputmethod.latin"
-        )
+        private const val IM_CALL_SESSION_WINDOW_MS = 180_000L // 3 min dedup per caller
+        private const val IM_CALL_GENERIC_SUMMARY_GUARD_MS = 15_000L
 
         // Ignore background service/status indicator notifications that contain no chat content
         private val IGNORED_NOTIFICATION_PHRASES = listOf(
@@ -89,7 +84,11 @@ class FamilyGuardNotificationService : NotificationListenerService() {
         if (sbn == null) return
 
         val pkg = sbn.packageName ?: return
-        if (pkg == packageName || SYSTEM_NOISE_PACKAGES.contains(pkg) || SMS_PACKAGES.contains(pkg)) return // Skip own, system noise & native SMS (handled by SmsReceiver)
+        // Strict allowlist: capture ONLY the Instant Messaging apps configured in Instant Messages
+        // (native SMS is handled separately by SmsReceiver, and cellular calls by CallLogRepository)
+        if (pkg == packageName || !InstantMessagingAllowlist.isAllowedInstantMessagingPackage(pkg)) {
+            return
+        }
 
         val notification = sbn.notification ?: return
         val extras = notification.extras ?: return
@@ -138,9 +137,35 @@ class FamilyGuardNotificationService : NotificationListenerService() {
         if (cleanTitle.isBlank() && cleanText.isBlank()) return
 
         // Filter out status indicator notifications (e.g. "Chat heads active", "Gallery is running")
-        val combinedLower = "$cleanTitle $cleanText".lowercase()
+        val combinedLower = "$cleanTitle $cleanText".lowercase(Locale.US)
         if (IGNORED_NOTIFICATION_PHRASES.any { combinedLower.contains(it) }) {
             Log.d(TAG, "Skipping system status indicator notification: '$cleanTitle' - '$cleanText'")
+            return
+        }
+
+        val appLabel = try {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+        } catch (e: Exception) {
+            pkg
+        }
+        if (appLabel.contains("youtube", ignoreCase = true)) return
+
+        // Route IM voice/video call notifications to Call Logs instead of Messages / Instant Messaging
+        val category = notification.category
+        val template = extras.getString(Notification.EXTRA_TEMPLATE).orEmpty()
+        val isCallNotification = category == Notification.CATEGORY_CALL ||
+            category.equals("missed_call", ignoreCase = true) ||
+            template.contains("CallStyle", ignoreCase = true) ||
+            InstantMessagingAllowlist.isCallEventText(cleanTitle, cleanText)
+
+        if (isCallNotification) {
+            routeImCallToCallLogs(
+                pkg = pkg,
+                appLabel = appLabel,
+                cleanTitle = cleanTitle,
+                cleanText = cleanText,
+                category = category
+            )
             return
         }
 
@@ -152,12 +177,6 @@ class FamilyGuardNotificationService : NotificationListenerService() {
         }
         lastCapturedKey = eventKey
         lastCapturedTime = now
-
-        val appLabel = try {
-            packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
-        } catch (e: Exception) {
-            pkg
-        }
 
         val logTitle = if (cleanTitle.isNotBlank()) "📥 $cleanTitle" else "📥 Incoming Message"
         Log.i(TAG, "INCOMING Notification captured from $appLabel ($pkg): Title='$logTitle', Text='$cleanText'")
@@ -184,6 +203,96 @@ class FamilyGuardNotificationService : NotificationListenerService() {
                 firestoreRepo.uploadNotificationLog(familyId, logItem)
             } catch (e: Exception) {
                 Log.e(TAG, "Failed uploading notification log: ${e.message}")
+            }
+        }
+    }
+
+    private fun routeImCallToCallLogs(
+        pkg: String,
+        appLabel: String,
+        cleanTitle: String,
+        cleanText: String,
+        category: String?
+    ) {
+        val now = System.currentTimeMillis()
+        val titleIsCallPhrase = InstantMessagingAllowlist.isCallEventSegment(cleanTitle)
+        val textIsCallPhrase = InstantMessagingAllowlist.isCallEventSegment(cleanText)
+
+        val resolvedCaller = when {
+            cleanTitle.isNotBlank() && !titleIsCallPhrase -> cleanTitle
+            cleanText.isNotBlank() && !textIsCallPhrase -> cleanText
+            else -> appLabel
+        }.take(200)
+
+        val isGenericSummary = resolvedCaller.equals(appLabel, ignoreCase = true)
+        val lastPkgCallMs = lastImCallPkgTime[pkg] ?: 0L
+        if (isGenericSummary && (now - lastPkgCallMs) < IM_CALL_GENERIC_SUMMARY_GUARD_MS) {
+            Log.d(TAG, "Skipping generic IM call summary notification for $appLabel: '$cleanTitle' / '$cleanText'")
+            return
+        }
+
+        val callType = InstantMessagingAllowlist.inferCallType(cleanTitle, cleanText, category)
+        val combinedLower = "$cleanTitle $cleanText".lowercase(Locale.US)
+        val mediumLabel = if (combinedLower.contains("video")) "$appLabel Video Call" else "$appLabel Voice Call"
+        val durationSeconds = InstantMessagingAllowlist.parseCallDurationSeconds("$cleanTitle $cleanText")
+
+        val sessionKey = "${pkg.lowercase(Locale.US)}:${resolvedCaller.lowercase(Locale.US)}"
+        val existing = activeImCallSessions[sessionKey]
+        val logId: String
+
+        if (existing != null && (now - existing.lastWriteMs) < IM_CALL_SESSION_WINDOW_MS) {
+            val isTerminalUpgrade = (callType == "MISSED" || callType == "REJECTED") &&
+                existing.callType != callType
+            if (!isTerminalUpgrade) {
+                // Suppress repeated ringing / per-second ongoing call timer updates to save Firestore writes
+                return
+            }
+            logId = existing.logId
+        } else {
+            val pkgHash = pkg.lowercase(Locale.US).hashCode().toUInt()
+            val callerHash = resolvedCaller.lowercase(Locale.US).hashCode().toUInt()
+            logId = "im_${now}_${pkgHash}_${callerHash}".take(128)
+        }
+
+        activeImCallSessions[sessionKey] = ActiveImCallSession(
+            logId = logId,
+            callType = callType,
+            lastWriteMs = now
+        )
+        if (!isGenericSummary) {
+            lastImCallPkgTime[pkg] = now
+        }
+
+        // Prune stale sessions occasionally
+        if (activeImCallSessions.size > 64) {
+            activeImCallSessions.entries.removeIf { (now - it.value.lastWriteMs) > IM_CALL_SESSION_WINDOW_MS * 2 }
+        }
+
+        Log.i(TAG, "Routing IM call to Call Logs ($appLabel): caller='$resolvedCaller', type=$callType, medium='$mediumLabel'")
+
+        scope.launch {
+            try {
+                val prefsManager = PreferencesManager(applicationContext)
+                val role = prefsManager.roleFlow.first()
+                val familyId = prefsManager.familyIdFlow.first()
+                val deviceId = prefsManager.deviceIdFlow.first()
+                if (role != "CHILD" || familyId.isBlank() || deviceId.isBlank()) return@launch
+
+                authRepo.ensureChildAnonymousAuth()
+                val callItem = CallLogItem(
+                    logId = logId,
+                    deviceId = deviceId,
+                    callerName = resolvedCaller,
+                    phoneNumber = mediumLabel.take(64),
+                    callType = callType,
+                    durationSeconds = durationSeconds,
+                    audioBase64 = "",
+                    hasRecording = false,
+                    timestamp = now
+                )
+                firestoreRepo.uploadCallLog(familyId, callItem)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed routing IM call to call_logs: ${e.message}")
             }
         }
     }

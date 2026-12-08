@@ -142,7 +142,7 @@ fun TopAppUsageList(
                                 .fillMaxWidth()
                                 .height(8.dp)
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0xFF2A364F))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         ) {
                             Box(
                                 modifier = Modifier

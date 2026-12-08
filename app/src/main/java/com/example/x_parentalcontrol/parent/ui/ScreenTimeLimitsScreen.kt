@@ -48,9 +48,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.core.model.AppInventoryItem
 import com.example.x_parentalcontrol.core.model.DevicePolicy
 import com.example.x_parentalcontrol.ui.components.guardianTextFieldColors
@@ -91,10 +93,10 @@ fun ScreenTimeLimitsScreen(
         topBar = {
             TopAppBar(
                 colors = guardianTopBarColors(),
-                title = { Text("Screen-Time Limits", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(id = R.string.screen_time_limits_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(id = R.string.back))
                     }
                 }
             )
@@ -122,7 +124,7 @@ fun ScreenTimeLimitsScreen(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryAccent, contentColor = Color.White)
                 ) {
-                    Text("Save Screen-Time Policy", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(stringResource(id = R.string.save_screen_time_policy), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
             }
         }
@@ -164,7 +166,7 @@ fun ScreenTimeLimitsScreen(
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "Total Daily Screen-Time Limit",
+                            text = stringResource(id = R.string.total_daily_limit),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary
@@ -174,7 +176,11 @@ fun ScreenTimeLimitsScreen(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
-                        text = if (dailyMinutes.toInt() == 0) "Unlimited" else "${dailyMinutes.toInt() / 60}h ${dailyMinutes.toInt() % 60}m / day",
+                        text = if (dailyMinutes.toInt() == 0) {
+                            stringResource(id = R.string.unlimited)
+                        } else {
+                            stringResource(id = R.string.hm_per_day_fmt, dailyMinutes.toInt() / 60, dailyMinutes.toInt() % 60)
+                        },
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.ExtraBold,
                         color = SecondaryAccent
@@ -195,10 +201,11 @@ fun ScreenTimeLimitsScreen(
                     )
 
                     Text(
-                        text = if (dailyMinutes == 0f)
-                            "No daily time cap enforced."
-                        else
-                            "Non-essential apps will be suspended after reaching this daily limit.",
+                        text = if (dailyMinutes == 0f) {
+                            stringResource(id = R.string.no_daily_cap_note)
+                        } else {
+                            stringResource(id = R.string.daily_cap_suspend_note)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
@@ -206,7 +213,7 @@ fun ScreenTimeLimitsScreen(
             }
 
             Text(
-                text = "Per-Application Time Limits",
+                text = stringResource(id = R.string.per_app_time_limits),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary
@@ -223,7 +230,7 @@ fun ScreenTimeLimitsScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Set Individual App Limit",
+                        text = stringResource(id = R.string.set_individual_app_limit),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
@@ -231,7 +238,7 @@ fun ScreenTimeLimitsScreen(
                     OutlinedTextField(
                         value = selectedAppPkg,
                         onValueChange = { selectedAppPkg = it },
-                        label = { Text("Package Name (e.g. com.google.android.youtube)") },
+                        label = { Text(stringResource(id = R.string.package_name_hint)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
                         colors = guardianTextFieldColors(),
@@ -240,7 +247,7 @@ fun ScreenTimeLimitsScreen(
                     OutlinedTextField(
                         value = selectedAppMinutes,
                         onValueChange = { selectedAppMinutes = it },
-                        label = { Text("Limit in Minutes (e.g. 60)") },
+                        label = { Text(stringResource(id = R.string.limit_minutes_hint)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
                         colors = guardianTextFieldColors(),

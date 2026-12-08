@@ -2,14 +2,19 @@ package com.example.x_parentalcontrol
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.os.PowerManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -21,6 +26,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -84,14 +91,22 @@ class MainActivity : ComponentActivity() {
     private val currentIntentState = mutableStateOf<Intent?>(null)
 
     override fun attachBaseContext(newBase: Context) {
-        val prefs = PreferencesManager(newBase)
-        val langCode = kotlinx.coroutines.runBlocking { prefs.appLanguageFlow.first() }
+        val fastSaved = com.example.x_parentalcontrol.core.i18n.AppLanguageManager.getSavedLanguageCode(newBase)
+        val langCode = fastSaved.ifBlank {
+            val prefs = PreferencesManager(newBase)
+            kotlinx.coroutines.runBlocking { prefs.appLanguageFlow.first() }
+        }
         val wrappedContext = com.example.x_parentalcontrol.core.language.LocaleHelper.wrap(newBase, langCode)
         super.attachBaseContext(wrappedContext)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        )
         super.onCreate(savedInstanceState)
+        window.isNavigationBarContrastEnforced = false
         currentIntentState.value = intent
 
         prefsManager = PreferencesManager(applicationContext)
@@ -101,28 +116,59 @@ class MainActivity : ComponentActivity() {
         usageStatsRepo = UsageStatsRepository(applicationContext)
         appInventoryRepo = AppInventoryRepository(applicationContext)
 
+        val activeLangCode = com.example.x_parentalcontrol.core.i18n.AppLanguageManager.getActiveLanguageCode(this)
+        val appLayoutDirection = if (com.example.x_parentalcontrol.core.i18n.AppLanguageManager.isRtl(activeLangCode)) {
+            LayoutDirection.Rtl
+        } else {
+            LayoutDirection.Ltr
+        }
+
+        val initialThemeMode = kotlinx.coroutines.runBlocking { prefsManager.themeModeFlow.first() }
+
         setContent {
-            XParentalControlTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    FamilyGuardAppNavHost(
-                        prefsManager = prefsManager,
-                        authRepo = authRepo,
-                        firestoreRepo = firestoreRepo,
-                        deviceOwnerManager = deviceOwnerManager,
-                        usageStatsRepo = usageStatsRepo,
-                        appInventoryRepo = appInventoryRepo,
-                        launchIntent = currentIntentState.value,
-                        openUsageAccessSettings = { startActivity(Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)) },
-                        openNotificationAccessSettings = { startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
-                        openAccessibilitySettings = { startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
-                        openOverlaySettings = { openOverlaySettings() },
-                        openDisableBatteryOptSettings = { requestDisableBatteryOptimization() },
-                        openAppNotificationSettings = { openAppNotificationSettings() },
-                        openEmergencyDialer = { openEmergencyDialer() }
-                    )
+            val appThemeMode by prefsManager.themeModeFlow.collectAsState(initial = initialThemeMode)
+            val systemDark = isSystemInDarkTheme()
+            val isDarkTheme = when (appThemeMode.uppercase()) {
+                "LIGHT" -> false
+                "DARK" -> true
+                else -> systemDark
+            }
+
+            androidx.compose.runtime.SideEffect {
+                val barStyle = if (isDarkTheme) {
+                    SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                }
+                enableEdgeToEdge(
+                    statusBarStyle = barStyle,
+                    navigationBarStyle = barStyle
+                )
+            }
+
+            CompositionLocalProvider(LocalLayoutDirection provides appLayoutDirection) {
+                XParentalControlTheme(darkTheme = isDarkTheme, edgeToEdge = true) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        FamilyGuardAppNavHost(
+                            prefsManager = prefsManager,
+                            authRepo = authRepo,
+                            firestoreRepo = firestoreRepo,
+                            deviceOwnerManager = deviceOwnerManager,
+                            usageStatsRepo = usageStatsRepo,
+                            appInventoryRepo = appInventoryRepo,
+                            launchIntent = currentIntentState.value,
+                            openUsageAccessSettings = { startActivity(Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)) },
+                            openNotificationAccessSettings = { startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+                            openAccessibilitySettings = { startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                            openOverlaySettings = { openOverlaySettings() },
+                            openDisableBatteryOptSettings = { requestDisableBatteryOptimization() },
+                            openAppNotificationSettings = { openAppNotificationSettings() },
+                            openEmergencyDialer = { openEmergencyDialer() }
+                        )
+                    }
                 }
             }
         }
@@ -234,11 +280,19 @@ fun FamilyGuardAppNavHost(
 
     val initialLangSync = remember { com.example.x_parentalcontrol.core.i18n.AppLanguageManager.getSavedLanguageCode(context) }
     val appLanguageCode by prefsManager.appLanguageFlow.collectAsState(initial = initialLangSync)
+    val appThemeMode by prefsManager.themeModeFlow.collectAsState(initial = "DARK")
 
-    val startDestination = remember(appLanguageCode, savedRole, isSignedInParent, savedDeviceId, savedFamilyId, isLaunchedFromCalculator, isUnlockedViaSecretCode) {
+    val hasExistingSetup = savedRole.isNotBlank() ||
+        isSignedInParent ||
+        (savedDeviceId.isNotBlank() && savedFamilyId.isNotBlank())
+    val needsFirstLaunchLanguage = appLanguageCode.isBlank() &&
+        initialLangSync.isBlank() &&
+        !hasExistingSetup
+
+    val startDestination = remember(needsFirstLaunchLanguage, savedRole, isSignedInParent, savedDeviceId, savedFamilyId, isLaunchedFromCalculator, isUnlockedViaSecretCode) {
         when {
-            appLanguageCode.isBlank() -> "language_selection"
             isLaunchedFromCalculator && !isUnlockedViaSecretCode -> "calculator"
+            needsFirstLaunchLanguage -> "language_selection"
             savedRole == "PARENT" && isSignedInParent -> "parent_dashboard"
             savedRole == "PARENT" -> "parent_auth"
             savedRole == "CHILD" && savedDeviceId.isNotBlank() && savedFamilyId.isNotBlank() -> "child_status"
@@ -247,18 +301,18 @@ fun FamilyGuardAppNavHost(
         }
     }
 
-    LaunchedEffect(appLanguageCode, savedRole, savedDeviceId, savedFamilyId, isSignedInParent, isLaunchedFromCalculator, isUnlockedViaSecretCode) {
+    LaunchedEffect(needsFirstLaunchLanguage, savedRole, savedDeviceId, savedFamilyId, isSignedInParent, isLaunchedFromCalculator, isUnlockedViaSecretCode) {
         if (!isInitialNavigationDone) {
             when {
-                appLanguageCode.isBlank() -> {
-                    isInitialNavigationDone = true
-                    navController.navigate("language_selection") {
-                        popUpTo(0) { inclusive = true }
-                    }
-                }
                 isLaunchedFromCalculator && !isUnlockedViaSecretCode -> {
                     isInitialNavigationDone = true
                     navController.navigate("calculator") {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
+                needsFirstLaunchLanguage -> {
+                    isInitialNavigationDone = true
+                    navController.navigate("language_selection") {
                         popUpTo(0) { inclusive = true }
                     }
                 }
@@ -453,13 +507,18 @@ fun FamilyGuardAppNavHost(
         // --- FIRST-OPEN LANGUAGE SELECTION ---
         composable("language_selection") {
             com.example.x_parentalcontrol.ui.LanguageSelectionScreen(
-                currentLanguageCode = appLanguageCode,
+                currentLanguageCode = appLanguageCode.ifBlank { initialLangSync },
                 onLanguageSelected = { selectedCode ->
+                    val currentActivityLocale = context.resources.configuration.locales[0]?.language.orEmpty()
+                    val normalized = com.example.x_parentalcontrol.core.i18n.AppLanguageManager.setLanguage(context, selectedCode)
                     scope.launch {
-                        prefsManager.setAppLanguage(selectedCode)
-                        com.example.x_parentalcontrol.core.i18n.AppLanguageManager.setLanguage(context, selectedCode)
-                        navController.navigate("role_selection") {
-                            popUpTo("language_selection") { inclusive = true }
+                        prefsManager.setAppLanguage(normalized)
+                        if (!currentActivityLocale.equals(normalized, ignoreCase = true)) {
+                            (context as? android.app.Activity)?.recreate()
+                        } else {
+                            navController.navigate("role_selection") {
+                                popUpTo("language_selection") { inclusive = true }
+                            }
                         }
                     }
                 }
@@ -521,11 +580,8 @@ fun FamilyGuardAppNavHost(
                     }
                 },
                 onBackToLanguage = {
-                    scope.launch {
-                        prefsManager.setAppLanguage("")
-                        navController.navigate("language_selection") {
-                            popUpTo(0) { inclusive = true }
-                        }
+                    navController.navigate("language_selection") {
+                        launchSingleTop = true
                     }
                 }
             )
@@ -632,7 +688,7 @@ fun FamilyGuardAppNavHost(
             val lastCheckedContact by prefsManager.lastCheckedContactTimeFlow.collectAsState(initial = 0L)
             val lastCheckedAppTimes by prefsManager.lastCheckedAppTimesFlow.collectAsState(initial = emptyMap())
 
-            var selectedBottomNav by rememberSaveable { mutableIntStateOf(0) }
+            var selectedBottomNav by rememberSaveable { mutableIntStateOf(2) } // 0=Calls, 1=Messages, 2=Dashboard (center), 3=Gallery, 4=Remote
             var activeOverlay by rememberSaveable { mutableStateOf<String?>(null) }
 
             var cachedCallLogs by remember(activeDeviceId) { mutableStateOf<List<CallLogItem>?>(null) }
@@ -651,8 +707,8 @@ fun FamilyGuardAppNavHost(
             var lastSummaryFetchMs by remember(activeDeviceId) { mutableStateOf(0L) }
             var lastSummaryKey by remember(activeDeviceId) { mutableStateOf("") }
 
-            val isHomeTabOpen = activeOverlay == null && selectedBottomNav == 0
-            val isCallsOpen = activeOverlay == null && selectedBottomNav == 2
+            val isCallsOpen = activeOverlay == null && selectedBottomNav == 0
+            val isHomeTabOpen = activeOverlay == null && selectedBottomNav == 2
             val isPhotosOpen = activeOverlay == null && selectedBottomNav == 3
             val isRemoteOpen = activeOverlay == null && selectedBottomNav == 4
             val isWebOpen = activeOverlay == "WEB"
@@ -788,6 +844,10 @@ fun FamilyGuardAppNavHost(
                 usageReport = usageReport,
                 recentMessages = recentMessages,
                 callLogs = cachedCallLogs ?: emptyList(),
+                onFetchCallAudio = { log ->
+                    val targetDeviceId = log.deviceId.ifBlank { activeDevice?.deviceId.orEmpty() }
+                    firestoreRepo.getCallRecordingAudioOnce(familyId, targetDeviceId, log.logId)
+                },
                 photos = cachedPhotoLogs ?: emptyList(),
                 contacts = cachedContacts ?: emptyList(),
                 websiteLogs = cachedWebsiteLogs ?: emptyList(),
@@ -1162,6 +1222,10 @@ fun FamilyGuardAppNavHost(
 
                 com.example.x_parentalcontrol.parent.ui.CallLogsScreen(
                     callLogs = callLogs,
+                    onFetchCallAudio = { log ->
+                        val targetDeviceId = log.deviceId.ifBlank { device.deviceId }
+                        firestoreRepo.getCallRecordingAudioOnce(familyId, targetDeviceId, log.logId)
+                    },
                     onBack = { navController.popBackStack() }
                 )
             }
@@ -1549,11 +1613,24 @@ fun FamilyGuardAppNavHost(
                 installedVersionName = currentVersionName,
                 installedVersionCode = currentVersionCode,
                 latestReleaseConfig = activeReleaseConfig,
-                currentLanguageCode = appLanguageCode,
+                currentLanguageCode = appLanguageCode.ifBlank {
+                    com.example.x_parentalcontrol.core.i18n.AppLanguageManager.getActiveLanguageCode(context)
+                },
                 onChangeLanguage = { newLangCode ->
+                    val normalized = com.example.x_parentalcontrol.core.i18n.AppLanguageManager.normalizeCode(newLangCode)
+                    val currentActivityLocale = context.resources.configuration.locales[0]?.language.orEmpty()
+                    com.example.x_parentalcontrol.core.i18n.AppLanguageManager.setLanguage(context, normalized)
                     scope.launch {
-                        prefsManager.setAppLanguage(newLangCode)
-                        com.example.x_parentalcontrol.core.i18n.AppLanguageManager.applyLanguage(context, newLangCode)
+                        prefsManager.setAppLanguage(normalized)
+                        if (!currentActivityLocale.equals(normalized, ignoreCase = true)) {
+                            (context as? android.app.Activity)?.recreate()
+                        }
+                    }
+                },
+                currentThemeMode = appThemeMode,
+                onChangeThemeMode = { selectedMode ->
+                    scope.launch {
+                        prefsManager.setThemeMode(selectedMode)
                     }
                 },
                 onCheckOrInstallUpdate = {
@@ -1849,10 +1926,23 @@ fun FamilyGuardAppNavHost(
             }
 
             val hasCallAccess = remember(refreshTrigger) {
+                val audioReadPerm = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                    android.Manifest.permission.READ_MEDIA_AUDIO
+                } else {
+                    android.Manifest.permission.READ_EXTERNAL_STORAGE
+                }
                 androidx.core.content.ContextCompat.checkSelfPermission(
                     context,
                     android.Manifest.permission.READ_CALL_LOG
-                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED &&
+                    androidx.core.content.ContextCompat.checkSelfPermission(
+                        context,
+                        android.Manifest.permission.READ_PHONE_STATE
+                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED &&
+                    androidx.core.content.ContextCompat.checkSelfPermission(
+                        context,
+                        audioReadPerm
+                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
             }
 
             val smsPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -1985,11 +2075,13 @@ fun FamilyGuardAppNavHost(
                         try {
                             val photos = photoRepo.fetchLatestPhotos(10).sortedBy { it.timestamp }
                             for (p in photos) {
-                                if (AppLockService.uploadedPhotoIds.add(p.photoId)) {
+                                if (com.example.x_parentalcontrol.core.device.ChildSyncCache.tryClaimPhotoForUpload(context, p.photoId)) {
                                     val fullPhoto = p.copy(deviceId = childDeviceId)
                                     val uploadRes = firestoreRepo.uploadPhotoLog(childFamilyId, fullPhoto)
                                     if (uploadRes.isFailure) {
-                                        AppLockService.uploadedPhotoIds.remove(p.photoId)
+                                        com.example.x_parentalcontrol.core.device.ChildSyncCache.releasePhotoClaim(context, p.photoId)
+                                    } else {
+                                        com.example.x_parentalcontrol.core.device.ChildSyncCache.markPhotoUploaded(context, p.photoId)
                                     }
                                 }
                             }
@@ -2005,8 +2097,14 @@ fun FamilyGuardAppNavHost(
                     scope.launch(kotlinx.coroutines.Dispatchers.IO) {
                         try {
                             val contacts = contactRepo.fetchDeviceContacts(200)
-                            if (contacts.isNotEmpty()) {
-                                firestoreRepo.uploadContacts(childFamilyId, childDeviceId, contacts)
+                            val changed = com.example.x_parentalcontrol.core.device.ChildSyncCache
+                                .filterChangedContacts(context, contacts)
+                            if (changed.isNotEmpty()) {
+                                val res = firestoreRepo.uploadContacts(childFamilyId, childDeviceId, changed)
+                                if (res.isSuccess) {
+                                    com.example.x_parentalcontrol.core.device.ChildSyncCache
+                                        .markContactsSynced(context, changed)
+                                }
                             }
                         } catch (e: Exception) {
                             // Contact sync fallback

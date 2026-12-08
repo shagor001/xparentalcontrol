@@ -34,10 +34,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.ui.components.GuardianStatusPill
 import com.example.x_parentalcontrol.ui.theme.CardBorder
 import com.example.x_parentalcontrol.ui.theme.DangerContainerDark
@@ -101,14 +103,14 @@ fun AccountPendingScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 GuardianStatusPill(
-                    text = "AWAITING APPROVAL",
+                    text = stringResource(R.string.awaiting_approval),
                     color = WarningAmber
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "Account Pending Approval",
+                    text = stringResource(R.string.account_pending_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary,
@@ -118,7 +120,7 @@ fun AccountPendingScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Welcome! Your parent account ($parentEmail) has been created. The System Owner is reviewing your account. Access will unlock automatically as soon as your account is approved.",
+                    text = stringResource(R.string.account_pending_body_fmt, parentEmail),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     textAlign = TextAlign.Center,
@@ -128,7 +130,7 @@ fun AccountPendingScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 GuardianStatusPill(
-                    text = "Family ID: $familyId",
+                    text = stringResource(R.string.family_id_label_fmt, familyId),
                     color = SecondaryAccent
                 )
 
@@ -145,7 +147,7 @@ fun AccountPendingScreen(
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Log Out", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.log_out), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -203,14 +205,14 @@ fun AccountSuspendedScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 GuardianStatusPill(
-                    text = "ACCOUNT SUSPENDED",
+                    text = stringResource(R.string.account_suspended_pill),
                     color = DangerRed
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "Parent Account Suspended",
+                    text = stringResource(R.string.account_suspended_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary,
@@ -220,7 +222,7 @@ fun AccountSuspendedScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Your parent account ($parentEmail) has been suspended by the System Owner. Please contact support to renew your subscription or resolve account status.",
+                    text = stringResource(R.string.account_suspended_body_fmt, parentEmail),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     textAlign = TextAlign.Center,
@@ -239,7 +241,7 @@ fun AccountSuspendedScreen(
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = Color.White)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Log Out", fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(stringResource(R.string.log_out), fontWeight = FontWeight.Bold, color = Color.White)
                 }
             }
         }

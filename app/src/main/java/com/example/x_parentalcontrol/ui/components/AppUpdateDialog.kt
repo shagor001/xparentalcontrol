@@ -35,11 +35,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.core.model.AppReleaseConfig
 import com.example.x_parentalcontrol.core.update.UpdateUiState
 import com.example.x_parentalcontrol.ui.theme.CardBorder
@@ -122,7 +124,7 @@ fun AppUpdateDialog(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (isMandatory) "Required App Update" else "Update Available",
+                            text = if (isMandatory) stringResource(R.string.required_app_update) else stringResource(R.string.update_available),
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary
@@ -147,7 +149,7 @@ fun AppUpdateDialog(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "What's New",
+                                text = stringResource(R.string.whats_new),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = SecondaryAccent
@@ -166,9 +168,9 @@ fun AppUpdateDialog(
                     is UpdateUiState.Idle -> {
                         Text(
                             text = if (isMandatory) {
-                                "This version is required to continue. Tap Update Now to download and install automatically."
+                                stringResource(R.string.update_mandatory_desc)
                             } else {
-                                "Tap Update Now to download the latest APK and start the Android installer automatically."
+                                stringResource(R.string.update_optional_desc)
                             },
                             fontSize = 12.sp,
                             color = TextSecondary,
@@ -188,7 +190,7 @@ fun AppUpdateDialog(
                         ) {
                             Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Update Now", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(stringResource(R.string.update_now), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
 
                         if (!isMandatory) {
@@ -196,7 +198,7 @@ fun AppUpdateDialog(
                                 onClick = onDismiss,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Later", color = TextSecondary, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.later), color = TextSecondary, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -204,7 +206,7 @@ fun AppUpdateDialog(
                     is UpdateUiState.Downloading -> {
                         val downloadedMb = updateState.downloadedBytes / (1024.0 * 1024.0)
                         val totalMb = if (updateState.totalBytes > 0L) updateState.totalBytes / (1024.0 * 1024.0) else 0.0
-                        val pctText = updateState.progress?.let { "${(it * 100).toInt()}%" } ?: "Downloading..."
+                        val pctText = updateState.progress?.let { "${(it * 100).toInt()}%" } ?: stringResource(R.string.downloading_dots)
 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
@@ -212,7 +214,7 @@ fun AppUpdateDialog(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "Downloading update...",
+                                    text = stringResource(R.string.downloading_update),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = TextPrimary
@@ -268,7 +270,7 @@ fun AppUpdateDialog(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "Download complete! Enable 'Allow from this source' in Android settings, then press Back — installation will start automatically.",
+                                text = stringResource(R.string.update_permission_desc),
                                 fontSize = 12.sp,
                                 color = WarningAmber,
                                 lineHeight = 17.sp,
@@ -289,7 +291,7 @@ fun AppUpdateDialog(
                         ) {
                             Icon(Icons.Default.SecurityUpdateWarning, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Allow App Installs", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.allow_app_installs), fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -301,7 +303,7 @@ fun AppUpdateDialog(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "Update ready! Confirm 'Install' or 'Update' in the Android prompt to finish.",
+                                text = stringResource(R.string.update_ready_desc),
                                 fontSize = 12.sp,
                                 color = SuccessGreen,
                                 lineHeight = 17.sp,
@@ -319,7 +321,7 @@ fun AppUpdateDialog(
                         ) {
                             Icon(Icons.Default.InstallMobile, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Launch Installer Again", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.launch_installer_again), fontWeight = FontWeight.Bold)
                         }
 
                         if (!isMandatory) {
@@ -327,7 +329,7 @@ fun AppUpdateDialog(
                                 onClick = onDismiss,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Close", color = TextSecondary)
+                                Text(stringResource(R.string.close), color = TextSecondary)
                             }
                         }
                     }
@@ -356,7 +358,7 @@ fun AppUpdateDialog(
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = PrimaryAccent, contentColor = Color.White)
                         ) {
-                            Text("Retry Download", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.retry_download), fontWeight = FontWeight.Bold)
                         }
 
                         if (updateState.fallbackUrl.isNotBlank()) {
@@ -371,7 +373,7 @@ fun AppUpdateDialog(
                             ) {
                                 Icon(Icons.Default.OpenInBrowser, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Open Link in Browser", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text(stringResource(R.string.open_link_in_browser), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             }
                         }
 
@@ -380,7 +382,7 @@ fun AppUpdateDialog(
                                 onClick = onDismiss,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Later", color = TextSecondary)
+                                Text(stringResource(R.string.later), color = TextSecondary)
                             }
                         }
                     }

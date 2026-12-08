@@ -1,10 +1,13 @@
 package com.example.x_parentalcontrol.child.ui
 
+import android.content.Context
 import android.content.Intent
+import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
@@ -38,6 +41,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,13 +53,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.core.datastore.PreferencesManager
 import com.example.x_parentalcontrol.core.firebase.FirebaseAuthRepository
 import com.example.x_parentalcontrol.core.firebase.FirestoreRepository
+import com.example.x_parentalcontrol.core.i18n.AppLanguageManager
+import com.example.x_parentalcontrol.core.language.LocaleHelper
 import com.example.x_parentalcontrol.core.model.EnforcementEvent
 import com.example.x_parentalcontrol.ui.components.GuardianStatusPill
 import com.example.x_parentalcontrol.ui.theme.CardBorder
@@ -73,12 +84,26 @@ import kotlinx.coroutines.launch
 
 class BlockedAppOverlayActivity : ComponentActivity() {
 
+    override fun attachBaseContext(newBase: Context) {
+        val fastSaved = AppLanguageManager.getSavedLanguageCode(newBase)
+        val langCode = fastSaved.ifBlank {
+            val prefs = PreferencesManager(newBase)
+            kotlinx.coroutines.runBlocking { prefs.appLanguageFlow.first() }
+        }
+        super.attachBaseContext(LocaleHelper.wrap(newBase, langCode))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        )
 
         val blockedAppName = intent.getStringExtra("BLOCKED_APP_NAME") ?: "Application"
         val blockReason = intent.getStringExtra("BLOCK_REASON") ?: "APP"
+        val activeLang = AppLanguageManager.getActiveLanguageCode(this)
+        val overlayDirection = if (AppLanguageManager.isRtl(activeLang)) LayoutDirection.Rtl else LayoutDirection.Ltr
 
         onBackPressedDispatcher.addCallback(
             this,
@@ -94,11 +119,12 @@ class BlockedAppOverlayActivity : ComponentActivity() {
             var requestStatus by remember { mutableStateOf<String?>(null) }
             var isSendingRequest by remember { mutableStateOf(false) }
 
-            XParentalControlTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = DarkBackground
-                ) {
+            CompositionLocalProvider(LocalLayoutDirection provides overlayDirection) {
+                XParentalControlTheme(darkTheme = true, edgeToEdge = true) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = DarkBackground
+                    ) {
                     BlockedAppLockScreen(
                         appName = blockedAppName,
                         blockReason = blockReason,
@@ -112,7 +138,7 @@ class BlockedAppOverlayActivity : ComponentActivity() {
                                 val now = System.currentTimeMillis()
                                 val lastReq = prefs.lastTimeRequestAtFlow.first()
                                 if ((now - lastReq) < 300_000L) {
-                                    requestStatus = "Request already sent recently. Ask your parent directly or wait a few minutes."
+                                    requestStatus = getString(R.string.request_already_sent)
                                     isSendingRequest = false
                                     return@launch
                                 }
@@ -132,9 +158,9 @@ class BlockedAppOverlayActivity : ComponentActivity() {
                                         )
                                     )
                                     prefs.setLastTimeRequestAt(now)
-                                    requestStatus = "Sent +15 min request to parent!"
+                                    requestStatus = getString(R.string.request_sent_15m)
                                 } else {
-                                    requestStatus = "Device not paired yet."
+                                    requestStatus = getString(R.string.device_not_paired_yet)
                                 }
                                 isSendingRequest = false
                             }
@@ -150,6 +176,7 @@ class BlockedAppOverlayActivity : ComponentActivity() {
                         }
                     )
                 }
+            }
             }
         }
     }
@@ -175,21 +202,21 @@ fun BlockedAppLockScreen(
     onGoHome: () -> Unit
 ) {
     val pillText = when (blockReason) {
-        "PAUSED" -> "DEVICE PAUSED"
-        "SCHEDULE" -> "SCHEDULE LOCK"
-        "TIME_LIMIT" -> "TIME LIMIT REACHED"
-        "WEBSITE" -> "SITE BLOCKED"
-        "TAMPER" -> "SETTINGS LOCKED"
-        else -> "APP RESTRICTED"
+        "PAUSED" -> stringResource(id = R.string.device_paused_pill)
+        "SCHEDULE" -> stringResource(id = R.string.schedule_lock_pill)
+        "TIME_LIMIT" -> stringResource(id = R.string.time_limit_reached_pill)
+        "WEBSITE" -> stringResource(id = R.string.site_blocked_pill)
+        "TAMPER" -> stringResource(id = R.string.settings_locked_pill)
+        else -> stringResource(id = R.string.app_restricted_pill)
     }
 
     val subtitle = when (blockReason) {
-        "PAUSED" -> "This phone is currently paused by your parent. Only emergency calls and parent-approved tools are available."
-        "SCHEDULE" -> "Bedtime or School Time schedule is active right now."
-        "TIME_LIMIT" -> "Today's screen-time allowance has been used up. You can ask your parent for +15 minutes."
-        "WEBSITE" -> "Access to this website or keyword is blocked by Safe Browsing."
-        "TAMPER" -> "Changing parental control permissions or uninstalling this app is protected by your parent."
-        else -> "Access to this application is currently restricted by X-Parental Control."
+        "PAUSED" -> stringResource(id = R.string.blocked_paused_desc)
+        "SCHEDULE" -> stringResource(id = R.string.blocked_schedule_desc)
+        "TIME_LIMIT" -> stringResource(id = R.string.blocked_time_limit_desc)
+        "WEBSITE" -> stringResource(id = R.string.blocked_website_desc)
+        "TAMPER" -> stringResource(id = R.string.blocked_tamper_desc)
+        else -> stringResource(id = R.string.blocked_app_desc)
     }
 
     val canRequestExtraTime = blockReason == "TIME_LIMIT" || blockReason == "PAUSED" || blockReason == "SCHEDULE"
@@ -249,7 +276,11 @@ fun BlockedAppLockScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 Text(
-                    text = if (blockReason == "APP") "$appName is Blocked" else appName,
+                    text = if (blockReason == "APP") {
+                        stringResource(id = R.string.app_is_blocked_fmt, appName)
+                    } else {
+                        appName
+                    },
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary,
@@ -295,7 +326,7 @@ fun BlockedAppLockScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Return to Home Screen",
+                        text = stringResource(id = R.string.return_to_home),
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         color = Color.White
@@ -323,7 +354,11 @@ fun BlockedAppLockScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (isSendingRequest) "Sending..." else "Ask Parent for +15m Time",
+                            text = if (isSendingRequest) {
+                                stringResource(id = R.string.sending_dots)
+                            } else {
+                                stringResource(id = R.string.ask_parent_15m)
+                            },
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         )
@@ -349,7 +384,7 @@ fun BlockedAppLockScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Emergency Call / Parent Contact",
+                        text = stringResource(id = R.string.emergency_call_parent),
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     )

@@ -44,10 +44,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.ui.components.GuardianStatusPill
 import com.example.x_parentalcontrol.ui.theme.CardBorder
 import com.example.x_parentalcontrol.ui.theme.DarkBackground
@@ -92,7 +94,7 @@ fun ChildWelcomeScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Scan Parent QR Code",
+                            text = stringResource(id = R.string.scan_parent_qr_code),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
@@ -155,7 +157,7 @@ fun ChildWelcomeScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 Text(
-                    text = "Child Protection Endpoint",
+                    text = stringResource(id = R.string.child_protection_endpoint),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.ExtraBold,
                     color = TextPrimary,
@@ -165,7 +167,7 @@ fun ChildWelcomeScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Enrolls this device with transparent policy enforcement, device owner protection, and real-time activity logging.",
+                    text = stringResource(id = R.string.child_welcome_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     textAlign = TextAlign.Center
@@ -175,7 +177,7 @@ fun ChildWelcomeScreen(
 
                 GuardianStatusPill(
                     color = SuccessGreen,
-                    text = "Ready for QR Pairing"
+                    text = stringResource(id = R.string.ready_for_qr_pairing)
                 )
 
                 Spacer(modifier = Modifier.height(28.dp))
@@ -183,8 +185,8 @@ fun ChildWelcomeScreen(
                 // Transparency Card 1
                 FeatureHighlightCard(
                     icon = Icons.Default.Shield,
-                    title = "Transparent Policy Enforcement",
-                    description = "Screen time limits, app blocking, and bedtime schedules are enforced transparently."
+                    title = stringResource(id = R.string.transparent_policy_title),
+                    description = stringResource(id = R.string.transparent_policy_desc)
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -192,8 +194,8 @@ fun ChildWelcomeScreen(
                 // Transparency Card 2
                 FeatureHighlightCard(
                     icon = Icons.Default.Visibility,
-                    title = "Activity Reporting",
-                    description = "Notification messages, call logs, photos, and web visits are logged for parent review."
+                    title = stringResource(id = R.string.activity_reporting_title),
+                    description = stringResource(id = R.string.activity_reporting_desc)
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -201,8 +203,8 @@ fun ChildWelcomeScreen(
                 // Transparency Card 3
                 FeatureHighlightCard(
                     icon = Icons.Default.Lock,
-                    title = "Anti-Tamper Protection",
-                    description = "Prevents unauthorized uninstallation or bypassing of protection policies."
+                    title = stringResource(id = R.string.anti_tamper_title),
+                    description = stringResource(id = R.string.anti_tamper_desc)
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -210,8 +212,8 @@ fun ChildWelcomeScreen(
                 // Transparency Card 4
                 FeatureHighlightCard(
                     icon = Icons.Default.Tune,
-                    title = "Remote Control Bus",
-                    description = "Executes location requests, camera snapshots, ambient audio, and ring alerts."
+                    title = stringResource(id = R.string.remote_control_bus_title),
+                    description = stringResource(id = R.string.remote_control_bus_desc)
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -227,7 +229,7 @@ fun ChildWelcomeScreen(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back to Mode Selection",
+                    contentDescription = stringResource(id = R.string.back),
                     tint = TextPrimary,
                     modifier = Modifier.size(24.dp)
                 )

@@ -53,9 +53,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.x_parentalcontrol.R
+import com.example.x_parentalcontrol.core.i18n.SubscriptionUiFormatter
 import com.example.x_parentalcontrol.core.model.ChildDevice
 import com.example.x_parentalcontrol.core.model.Family
 import com.example.x_parentalcontrol.core.model.SubscriptionPlanConfig
@@ -89,6 +93,7 @@ fun SubscriptionScreen(
     selectedDevice: ChildDevice?,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
     var selectedUpgradePlan by remember { mutableStateOf<SubscriptionPlanConfig?>(null) }
 
     val dailyUsed = remember(family, policy) {
@@ -105,9 +110,12 @@ fun SubscriptionScreen(
 
     val activeDevice = selectedDevice ?: devices.firstOrNull()
     val dateFormatter = remember { SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()) }
+    val localizedPlanName = SubscriptionUiFormatter.localizedPlanName(context, policy.planId, policy.planName)
+    val localizedStatus = SubscriptionUiFormatter.localizedSubscriptionStatus(context, policy.subscriptionStatus)
 
     if (selectedUpgradePlan != null) {
         val target = selectedUpgradePlan!!
+        val targetPlanName = SubscriptionUiFormatter.localizedPlanName(context, target.planId, target.planName)
         AlertDialog(
             onDismissRequest = { selectedUpgradePlan = null },
             containerColor = DarkCardBackground,
@@ -115,14 +123,14 @@ fun SubscriptionScreen(
             textContentColor = TextSecondary,
             title = {
                 Text(
-                    text = "Activate ${target.planName} Plan (৳${target.monthlyPriceBdt}/mo)",
+                    text = stringResource(id = R.string.activate_plan_title_fmt, targetPlanName, target.monthlyPriceBdt),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Subscription upgrades and renewals are managed centrally by the System Owner to verify billing without Play Store fees.",
+                        text = stringResource(id = R.string.upgrade_central_info),
                         fontSize = 13.sp,
                         color = TextSecondary
                     )
@@ -132,14 +140,28 @@ fun SubscriptionScreen(
                         border = BorderStroke(1.dp, CardBorder)
                     ) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Share these details with Support / Admin:", fontSize = 11.sp, color = TextMuted)
-                            Text("Family ID: ${family?.familyId?.ifBlank { "N/A" } ?: "N/A"}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                            Text("Account Email: ${family?.ownerParentEmail?.ifBlank { "N/A" } ?: "N/A"}", fontSize = 12.sp, color = TextSecondary)
-                            Text("Requested Tier: ${target.planId} (৳${target.monthlyPriceBdt}/month)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = SecondaryAccent)
+                            Text(stringResource(id = R.string.share_details_admin), fontSize = 11.sp, color = TextMuted)
+                            Text(
+                                stringResource(id = R.string.family_id_label_fmt, family?.familyId?.ifBlank { "N/A" } ?: "N/A"),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            Text(
+                                stringResource(id = R.string.account_email_fmt, family?.ownerParentEmail?.ifBlank { "N/A" } ?: "N/A"),
+                                fontSize = 12.sp,
+                                color = TextSecondary
+                            )
+                            Text(
+                                stringResource(id = R.string.requested_tier_fmt, target.planId, target.monthlyPriceBdt),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = SecondaryAccent
+                            )
                         }
                     }
                     Text(
-                        text = "Once approved in the X-Admin portal, your new limits apply immediately without reinstalling the app.",
+                        text = stringResource(id = R.string.upgrade_instant_note),
                         fontSize = 12.sp,
                         color = SuccessGreen
                     )
@@ -150,12 +172,12 @@ fun SubscriptionScreen(
                     onClick = { selectedUpgradePlan = null },
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryAccent, contentColor = Color.White)
                 ) {
-                    Text("Got It", fontWeight = FontWeight.Bold)
+                    Text(stringResource(id = R.string.got_it), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { selectedUpgradePlan = null }) {
-                    Text("Close", color = TextSecondary)
+                    Text(stringResource(id = R.string.close), color = TextSecondary)
                 }
             }
         )
@@ -166,10 +188,10 @@ fun SubscriptionScreen(
         topBar = {
             TopAppBar(
                 colors = guardianTopBarColors(),
-                title = { Text("Subscription & Plans", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(id = R.string.subscription_and_plans), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(id = R.string.back))
                     }
                 }
             )
@@ -233,13 +255,13 @@ fun SubscriptionScreen(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
-                                    text = "${policy.planName} Plan",
+                                    text = localizedPlanName,
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = TextPrimary
                                 )
                                 Text(
-                                    text = if (policy.monthlyPriceBdt == 0) "৳0 / month" else "৳${policy.monthlyPriceBdt} / month",
+                                    text = "৳${policy.monthlyPriceBdt} / mo",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = tierAccent,
                                     fontWeight = FontWeight.Bold
@@ -248,7 +270,7 @@ fun SubscriptionScreen(
                         }
 
                         GuardianStatusPill(
-                            text = policy.subscriptionStatus,
+                            text = localizedStatus,
                             color = if (policy.isActive) SuccessGreen else DangerRed
                         )
                     }
@@ -266,7 +288,7 @@ fun SubscriptionScreen(
                                 Icon(Icons.Default.Warning, contentDescription = null, tint = DangerRed, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Your ${policy.basePlanId} subscription has expired. Active limits have reverted to FREE until renewed.",
+                                    text = stringResource(id = R.string.plan_expired_warning_fmt, policy.basePlanId),
                                     fontSize = 12.sp,
                                     color = DangerRed,
                                     fontWeight = FontWeight.SemiBold
@@ -286,7 +308,7 @@ fun SubscriptionScreen(
                                 Icon(Icons.Default.Warning, contentDescription = null, tint = DangerRed, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "This family subscription is currently suspended by the administrator.",
+                                    text = stringResource(id = R.string.plan_suspended_warning),
                                     fontSize = 12.sp,
                                     color = DangerRed,
                                     fontWeight = FontWeight.SemiBold
@@ -301,15 +323,15 @@ fun SubscriptionScreen(
                     ) {
                         val expiryText = when {
                             policy.subscriptionExpiresAt > 0L ->
-                                "Expires: ${dateFormatter.format(Date(policy.subscriptionExpiresAt))}"
+                                stringResource(id = R.string.expires_fmt, dateFormatter.format(Date(policy.subscriptionExpiresAt)))
                             policy.planId == SubscriptionConfig.PLAN_FREE ->
-                                "Validity: Perpetual Free Tier"
+                                stringResource(id = R.string.validity_perpetual_free)
                             else ->
-                                "Validity: Active (No Expiry)"
+                                stringResource(id = R.string.validity_no_expiry)
                         }
                         Text(text = expiryText, fontSize = 12.sp, color = TextSecondary)
                         if (policy.hasCustomOverrides) {
-                            GuardianStatusPill(text = "Custom Limits", color = PrimaryAccent)
+                            GuardianStatusPill(text = stringResource(id = R.string.custom_limits), color = PrimaryAccent)
                         }
                     }
                 }
@@ -327,21 +349,21 @@ fun SubscriptionScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "Live Quota & Usage",
+                        text = stringResource(id = R.string.live_quota_usage),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
 
                     QuotaMeterRow(
-                        label = "Child Devices",
+                        label = stringResource(id = R.string.child_devices),
                         used = devices.size,
                         max = policy.maxChildDevices,
                         tint = SecondaryAccent
                     )
 
                     QuotaMeterRow(
-                        label = "Daily Remote Actions (Resets in ${resetHours}h ${resetMins}m)",
+                        label = stringResource(id = R.string.daily_remote_actions_reset_fmt, resetHours, resetMins),
                         used = dailyUsed,
                         max = policy.dailyRemoteActionQuota,
                         tint = if (dailyRemaining == 0) DangerRed else PrimaryAccent
@@ -349,7 +371,10 @@ fun SubscriptionScreen(
 
                     if (activeDevice != null) {
                         QuotaMeterRow(
-                            label = "Photo Gallery (${activeDevice.deviceName.ifBlank { activeDevice.model }})",
+                            label = stringResource(
+                                id = R.string.photo_gallery_device_fmt,
+                                activeDevice.deviceName.ifBlank { activeDevice.model }
+                            ),
                             used = activeDevice.photoCount.coerceAtMost(policy.maxPhotosPerDevice),
                             max = policy.maxPhotosPerDevice,
                             tint = WarningAmber
@@ -367,7 +392,12 @@ fun SubscriptionScreen(
                         lineHeight = 17.sp
                     )
                     Text(
-                        text = "Allowed Sync Intervals: ${policy.allowedSyncIntervalsMinutes.joinToString(", ") { SubscriptionConfig.formatIntervalLabel(it) }}",
+                        text = stringResource(
+                            id = R.string.allowed_sync_intervals_fmt,
+                            policy.allowedSyncIntervalsMinutes.joinToString(", ") {
+                                SubscriptionUiFormatter.formatIntervalLabel(context, it)
+                            }
+                        ),
                         fontSize = 12.sp,
                         color = TextSecondary
                     )
@@ -376,7 +406,7 @@ fun SubscriptionScreen(
 
             // 3. Available Packages (FREE, PRO, VIP)
             Text(
-                text = "Available Packages",
+                text = stringResource(id = R.string.available_packages),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary
@@ -444,6 +474,8 @@ private fun PlanComparisonCard(
     isExpiredPlan: Boolean,
     onSelectAction: () -> Unit
 ) {
+    val context = LocalContext.current
+    val localizedCardPlanName = SubscriptionUiFormatter.localizedPlanName(context, plan.planId, plan.planName)
     val accent = when (plan.planId) {
         SubscriptionConfig.PLAN_VIP -> WarningAmber
         SubscriptionConfig.PLAN_PRO -> PrimaryAccent
@@ -478,13 +510,17 @@ private fun PlanComparisonCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
-                            text = "${plan.planName.uppercase()} — ৳${plan.monthlyPriceBdt}/month",
+                            text = "${localizedCardPlanName.uppercase()} — ৳${plan.monthlyPriceBdt}/mo",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold,
                             color = TextPrimary
                         )
                         Text(
-                            text = "Up to ${plan.maxChildDevices} child ${if (plan.maxChildDevices == 1) "device" else "devices"}",
+                            text = if (plan.maxChildDevices == 1) {
+                                stringResource(id = R.string.up_to_devices_single)
+                            } else {
+                                stringResource(id = R.string.up_to_devices_plural_fmt, plan.maxChildDevices)
+                            },
                             fontSize = 12.sp,
                             color = TextSecondary
                         )
@@ -492,9 +528,15 @@ private fun PlanComparisonCard(
                 }
 
                 when {
-                    isCurrentPlan -> GuardianStatusPill(text = "CURRENT", color = SuccessGreen)
-                    isExpiredPlan -> GuardianStatusPill(text = "EXPIRED", color = DangerRed)
-                    plan.planId == SubscriptionConfig.PLAN_VIP -> GuardianStatusPill(text = "BEST VALUE", color = WarningAmber)
+                    isCurrentPlan -> GuardianStatusPill(text = stringResource(id = R.string.current_pill), color = SuccessGreen)
+                    isExpiredPlan -> GuardianStatusPill(
+                        text = SubscriptionUiFormatter.localizedSubscriptionStatus(context, "EXPIRED"),
+                        color = DangerRed
+                    )
+                    plan.planId == SubscriptionConfig.PLAN_VIP -> GuardianStatusPill(
+                        text = stringResource(id = R.string.best_value_pill),
+                        color = WarningAmber
+                    )
                 }
             }
 
@@ -530,7 +572,12 @@ private fun PlanComparisonCard(
             )
             PlanFeatureLine(
                 included = true,
-                text = "Sync intervals: ${plan.allowedSyncIntervalsMinutes.joinToString(", ") { SubscriptionConfig.formatIntervalLabel(it) }}"
+                text = stringResource(
+                    id = R.string.allowed_sync_intervals_fmt,
+                    plan.allowedSyncIntervalsMinutes.joinToString(", ") {
+                        SubscriptionUiFormatter.formatIntervalLabel(context, it)
+                    }
+                )
             )
             if (plan.historyRetentionDays > 0) {
                 PlanFeatureLine(
@@ -544,7 +591,6 @@ private fun PlanComparisonCard(
 
             Spacer(modifier = Modifier.height(2.dp))
 
-            val context = androidx.compose.ui.platform.LocalContext.current
             val familyId = family?.familyId ?: "DEMO_FAMILY"
             val parentEmail = family?.ownerParentEmail ?: ""
 
@@ -574,7 +620,11 @@ private fun PlanComparisonCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (plan.planId == SubscriptionConfig.PLAN_FREE) "Active Free Plan" else "Extend Plan via WhatsApp 💬",
+                        text = if (plan.planId == SubscriptionConfig.PLAN_FREE) {
+                            stringResource(id = R.string.active_free_plan)
+                        } else {
+                            stringResource(id = R.string.extend_plan_whatsapp)
+                        },
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
                     )
@@ -610,9 +660,9 @@ private fun PlanComparisonCard(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = when {
-                            isExpiredPlan -> "Renew ${plan.planName} via WhatsApp 💬"
-                            plan.monthlyPriceBdt == 0 -> "Switch to Free"
-                            else -> "Upgrade to ${plan.planName} (৳${plan.monthlyPriceBdt}/mo) 💬"
+                            isExpiredPlan -> stringResource(id = R.string.renew_plan_whatsapp_fmt, localizedCardPlanName)
+                            plan.monthlyPriceBdt == 0 -> stringResource(id = R.string.switch_to_free)
+                            else -> stringResource(id = R.string.upgrade_to_plan_fmt, localizedCardPlanName, plan.monthlyPriceBdt)
                         },
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp

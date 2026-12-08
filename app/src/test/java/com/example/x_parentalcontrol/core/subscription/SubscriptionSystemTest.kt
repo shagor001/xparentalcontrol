@@ -17,6 +17,11 @@ import java.util.concurrent.TimeUnit
 class SubscriptionSystemTest {
 
     @Test
+    fun whatsappOrderHelper_defaultBusinessLink_isConfigured() {
+        assertEquals("https://wa.me/message/7VR6NIZOVSE4C1", WhatsAppOrderHelper.DEFAULT_BUSINESS_LINK)
+    }
+
+    @Test
     fun officialPlanDefaults_matchExactSpecifications() {
         val free = SubscriptionConfig.DEFAULT_FREE_PLAN
         assertEquals(0, free.monthlyPriceBdt)

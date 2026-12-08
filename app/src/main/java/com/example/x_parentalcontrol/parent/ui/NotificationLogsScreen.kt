@@ -2,7 +2,6 @@ package com.example.x_parentalcontrol.parent.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -25,21 +25,17 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Message
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Forum
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.QuestionAnswer
-import androidx.compose.material.icons.filled.VideoCall
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.QuestionAnswer
+import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material.icons.rounded.VideoCall
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,27 +46,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.core.model.NotificationLogItem
 import com.example.x_parentalcontrol.ui.components.GuardianEmptyState
-import com.example.x_parentalcontrol.ui.components.GuardianScreenHeaderCard
 import com.example.x_parentalcontrol.ui.components.GuardianSearchField
-import com.example.x_parentalcontrol.ui.components.GuardianStatusPill
-import com.example.x_parentalcontrol.ui.theme.CardBorder
-import com.example.x_parentalcontrol.ui.theme.DarkBackground
-import com.example.x_parentalcontrol.ui.theme.DarkCardBackground
-import com.example.x_parentalcontrol.ui.theme.PrimaryAccent
-import com.example.x_parentalcontrol.ui.theme.SecondaryAccent
-import com.example.x_parentalcontrol.ui.theme.SurfaceElevated
-import com.example.x_parentalcontrol.ui.theme.TextMuted
-import com.example.x_parentalcontrol.ui.theme.TextPrimary
-import com.example.x_parentalcontrol.ui.theme.TextSecondary
+import com.example.x_parentalcontrol.ui.theme.AppDesignTokens
+import com.example.x_parentalcontrol.ui.theme.SlateCard
+import com.example.x_parentalcontrol.ui.theme.SlateStatusBadge
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -91,6 +81,7 @@ fun NotificationLogsScreen(
     onBack: () -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
+    var hubSearchQuery by remember { mutableStateOf("") }
 
     var selectedFilter by remember(initialCategory) {
         mutableStateOf(if (initialCategory.uppercase() == "SOCIAL") "SOCIAL" else initialCategory.uppercase())
@@ -140,33 +131,33 @@ fun NotificationLogsScreen(
     val imoLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "imo", "imoim") } }
     val wechatLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "tencent", "wechat") } }
     val tangoLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "tango") } }
-    val youtubeLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "youtube") } }
     val signalLogs = remember(notificationLogs) { notificationLogs.filter { matchesApp(it, "securesms", "signal") } }
 
     val socialLogs = remember(notificationLogs) {
-        notificationLogs.filter { !isSmsLog(it) }
+        notificationLogs.filter {
+            com.example.x_parentalcontrol.core.model.InstantMessagingAllowlist.isAllowedInstantMessagingLog(it)
+        }
     }
 
     val socialAppsList = remember {
         listOf(
-            SocialAppMeta("WHATSAPP", "WhatsApp", Color(0xFF25D366), SocialBrandIcons.WhatsApp),
+            SocialAppMeta("WHATSAPP", "WhatsApp", Color(0xFF16A34A), SocialBrandIcons.WhatsApp),
             SocialAppMeta("MESSENGER", "Messenger", Color(0xFF0084FF), SocialBrandIcons.Messenger),
             SocialAppMeta("IMO", "IMO", Color(0xFF1976D2), SocialBrandIcons.Imo),
             SocialAppMeta("INSTAGRAM", "Instagram", Color(0xFFE1306C), SocialBrandIcons.Instagram),
             SocialAppMeta("TELEGRAM", "Telegram", Color(0xFF0088CC), SocialBrandIcons.Telegram),
-            SocialAppMeta("SNAPCHAT", "Snapchat", Color(0xFFE5A623), SocialBrandIcons.Snapchat),
-            SocialAppMeta("SKYPE", "Skype", Color(0xFF00AFF0), SocialBrandIcons.Skype),
-            SocialAppMeta("HANGOUTS", "Google Chat", Color(0xFF34A853), Icons.Default.Forum),
-            SocialAppMeta("LINE", "LINE", Color(0xFF00C300), Icons.Default.Forum),
-            SocialAppMeta("VIBER", "Viber", Color(0xFF7360F2), Icons.Default.Call),
-            SocialAppMeta("SIGNAL", "Signal", Color(0xFF3A76F0), Icons.Default.Lock),
-            SocialAppMeta("TWITTER", "Twitter / X", Color(0xFF1DA1F2), SocialBrandIcons.TwitterX),
+            SocialAppMeta("SNAPCHAT", "Snapchat", Color(0xFFD97706), SocialBrandIcons.Snapchat),
+            SocialAppMeta("SKYPE", "Skype", Color(0xFF0284C7), SocialBrandIcons.Skype),
+            SocialAppMeta("HANGOUTS", "Google Chat", Color(0xFF16A34A), Icons.Rounded.Forum),
+            SocialAppMeta("LINE", "LINE", Color(0xFF059669), Icons.Rounded.Forum),
+            SocialAppMeta("VIBER", "Viber", Color(0xFF7360F2), Icons.Rounded.Call),
+            SocialAppMeta("SIGNAL", "Signal", Color(0xFF3A76F0), Icons.Rounded.Lock),
+            SocialAppMeta("TWITTER", "Twitter / X", Color(0xFF0EA5E9), SocialBrandIcons.TwitterX),
             SocialAppMeta("GMAIL", "Gmail", Color(0xFFEA4335), SocialBrandIcons.Gmail),
             SocialAppMeta("TINDER", "Tinder", Color(0xFFFD3A73), SocialBrandIcons.Tinder),
-            SocialAppMeta("WECHAT", "WeChat", Color(0xFF07C160), Icons.Default.QuestionAnswer),
-            SocialAppMeta("YOUTUBE", "YouTube", Color(0xFFFF0000), SocialBrandIcons.YouTube),
-            SocialAppMeta("TANGO", "Tango", Color(0xFFFF5722), Icons.Default.VideoCall),
-            SocialAppMeta("KIK", "Kik", Color(0xFF53B400), Icons.AutoMirrored.Filled.Message)
+            SocialAppMeta("WECHAT", "WeChat", Color(0xFF07C160), Icons.Rounded.QuestionAnswer),
+            SocialAppMeta("TANGO", "Tango", Color(0xFFEA580C), Icons.Rounded.VideoCall),
+            SocialAppMeta("KIK", "Kik", Color(0xFF53B400), Icons.Rounded.Sms)
         )
     }
 
@@ -186,7 +177,6 @@ fun NotificationLogsScreen(
         "GMAIL" -> gmailLogs
         "TINDER" -> tinderLogs
         "WECHAT" -> wechatLogs
-        "YOUTUBE" -> youtubeLogs
         "TANGO" -> tangoLogs
         "KIK" -> kikLogs
         else -> emptyList()
@@ -195,6 +185,28 @@ fun NotificationLogsScreen(
     fun getUnreadCountForApp(appKey: String): Int {
         val lastChecked = lastCheckedAppTimes[appKey.lowercase()] ?: 0L
         return getLogsForApp(appKey).count { it.timestamp > lastChecked }
+    }
+
+    val displayedSocialApps = remember(socialAppsList, notificationLogs, lastCheckedAppTimes, hubSearchQuery) {
+        socialAppsList
+            .mapIndexed { index, app ->
+                val total = getLogsForApp(app.key).size
+                val unread = getUnreadCountForApp(app.key)
+                Triple(app, total, unread) to index
+            }
+            .filter { (triple, _) ->
+                val (app, _, _) = triple
+                hubSearchQuery.isBlank() ||
+                    app.name.contains(hubSearchQuery, ignoreCase = true) ||
+                    app.key.contains(hubSearchQuery, ignoreCase = true)
+            }
+            .sortedWith(
+                compareByDescending<Pair<Triple<SocialAppMeta, Int, Int>, Int>> { it.first.third > 0 }
+                    .thenByDescending { it.first.second > 0 }
+                    .thenByDescending { it.first.second }
+                    .thenBy { it.second }
+            )
+            .map { it.first }
     }
 
     val filteredLogs = remember(notificationLogs, searchQuery, selectedFilter) {
@@ -217,7 +229,6 @@ fun NotificationLogsScreen(
             "IMO" -> imoLogs
             "WECHAT" -> wechatLogs
             "TANGO" -> tangoLogs
-            "YOUTUBE" -> youtubeLogs
             "SIGNAL" -> signalLogs
             "SOCIAL" -> socialLogs
             else -> notificationLogs
@@ -237,116 +248,154 @@ fun NotificationLogsScreen(
     }
 
     val screenTitle = when {
-        isSmsOnlyMode -> "SMS Text Messages"
-        isSocialHubMode -> "Instant Messaging"
+        isSmsOnlyMode -> stringResource(id = R.string.sms_text_messages)
+        isSocialHubMode -> stringResource(id = R.string.instant_messaging_tile)
         selectedFilter.isNotBlank() -> "${selectedFilter.lowercase().replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }} Logs"
-        else -> "Messages & Social Feed"
+        else -> stringResource(id = R.string.messages_social_feed)
     }
 
     if (isSocialHubMode) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(DarkBackground)
+                .background(AppDesignTokens.PageBg)
                 .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            GuardianScreenHeaderCard(
-                title = "Instant Messaging",
-                subtitle = "${socialAppsList.size} social platforms monitored",
-                icon = Icons.Default.Forum,
-                accentColor = PrimaryAccent,
-                trailingBadge = "${socialLogs.size} logs"
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // Compact Screen Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(id = R.string.instant_messaging_tile),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AppDesignTokens.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(id = R.string.platforms_monitored_fmt, socialAppsList.size),
+                        fontSize = 13.sp,
+                        color = AppDesignTokens.TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                SlateStatusBadge(
+                    text = stringResource(id = R.string.logs_fmt, socialLogs.size),
+                    textColor = AppDesignTokens.Primary,
+                    backgroundColor = AppDesignTokens.PrimaryBg
+                )
+            }
+
+            // Dark Search Input
+            GuardianSearchField(
+                query = hubSearchQuery,
+                onQueryChange = { hubSearchQuery = it },
+                placeholder = "Search platforms..."
             )
 
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            ) {
-                items(socialAppsList, key = { it.key }) { app ->
-                    val unread = getUnreadCountForApp(app.key)
-                    val totalAppLogs = getLogsForApp(app.key).size
-
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(86.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .clickable {
+            if (displayedSocialApps.isEmpty()) {
+                GuardianEmptyState(
+                    icon = Icons.Rounded.Forum,
+                    title = stringResource(id = R.string.no_messages_yet),
+                    subtitle = "No matching platforms found.",
+                    accentColor = AppDesignTokens.Primary,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(bottom = AppDesignTokens.BottomNavScrollClearance)
+                )
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = AppDesignTokens.BottomNavScrollClearance),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                ) {
+                    items(displayedSocialApps, key = { it.first.key }) { (app, totalAppLogs, unread) ->
+                        SlateCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(122.dp),
+                            cornerRadius = 14.dp,
+                            onClick = {
                                 onCheckApp(app.key)
                                 selectedFilter = app.key
-                            },
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = DarkCardBackground),
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = if (unread > 0) app.color.copy(alpha = 0.65f) else CardBorder
-                        )
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(12.dp)
+                            }
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxSize(),
-                                verticalAlignment = Alignment.CenterVertically
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 8.dp, vertical = 10.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(42.dp)
-                                        .clip(RoundedCornerShape(13.dp))
-                                        .background(app.color.copy(alpha = 0.16f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = app.icon,
-                                        contentDescription = app.name,
-                                        tint = app.color,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.width(10.dp))
-
                                 Column(
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.fillMaxSize(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center
                                 ) {
+                                    SocialAppBrandTileIcon(
+                                        appKey = app.key,
+                                        size = 46.dp
+                                    )
+
+                                    Spacer(modifier = Modifier.height(8.dp))
+
                                     Text(
                                         text = app.name,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = TextPrimary,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = AppDesignTokens.TextPrimary,
+                                        textAlign = TextAlign.Center,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = if (unread > 0) "$unread new" else "$totalAppLogs messages",
-                                        fontSize = 11.sp,
-                                        fontWeight = if (unread > 0) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (unread > 0) app.color else TextSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
 
-                            if (unread > 0) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(app.color)
-                                )
+                                    Spacer(modifier = Modifier.height(4.dp))
+
+                                    if (unread > 0) {
+                                        Surface(
+                                            shape = RoundedCornerShape(50),
+                                            color = AppDesignTokens.WarningBg
+                                        ) {
+                                            Text(
+                                                text = stringResource(id = R.string.new_badge_fmt, unread),
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = AppDesignTokens.Warning,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    } else {
+                                        Text(
+                                            text = stringResource(id = R.string.messages_count_fmt, totalAppLogs),
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Normal,
+                                            color = if (totalAppLogs > 0) {
+                                                AppDesignTokens.TextSecondary
+                                            } else {
+                                                AppDesignTokens.TextMuted
+                                            },
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -357,11 +406,14 @@ fun NotificationLogsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(DarkBackground)
+                .background(AppDesignTokens.PageBg)
                 .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Spacer(modifier = Modifier.height(6.dp))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -373,8 +425,8 @@ fun NotificationLogsScreen(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = SurfaceElevated,
-                        border = BorderStroke(1.dp, CardBorder)
+                        color = AppDesignTokens.MutedSurface,
+                        border = BorderStroke(1.dp, AppDesignTokens.CardBorder)
                     ) {
                         IconButton(
                             onClick = {
@@ -387,34 +439,36 @@ fun NotificationLogsScreen(
                             modifier = Modifier.size(38.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = TextPrimary,
-                                modifier = Modifier.size(20.dp)
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(id = R.string.back),
+                                tint = AppDesignTokens.TextPrimary,
+                                modifier = Modifier.size(19.dp)
                             )
                         }
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
                         text = screenTitle,
-                        style = MaterialTheme.typography.titleLarge,
+                        fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
+                        color = AppDesignTokens.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                GuardianStatusPill(
+                Spacer(modifier = Modifier.width(8.dp))
+                SlateStatusBadge(
                     text = "${filteredLogs.size}",
-                    color = SecondaryAccent
+                    textColor = AppDesignTokens.Primary,
+                    backgroundColor = AppDesignTokens.PrimaryBg
                 )
             }
 
             GuardianSearchField(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
-                placeholder = "Search ${selectedFilter.lowercase()} messages..."
+                placeholder = stringResource(id = R.string.search_messages_hint, selectedFilter.lowercase())
             )
 
             val listState = rememberLazyListState()
@@ -427,16 +481,19 @@ fun NotificationLogsScreen(
 
             if (filteredLogs.isEmpty()) {
                 GuardianEmptyState(
-                    icon = Icons.Default.Forum,
-                    title = "No messages yet",
-                    subtitle = "No messages found for ${selectedFilter.lowercase()}.",
-                    modifier = Modifier.weight(1f)
+                    icon = Icons.Rounded.Forum,
+                    title = stringResource(id = R.string.no_messages_yet),
+                    subtitle = stringResource(id = R.string.no_messages_for_filter_fmt, selectedFilter.lowercase()),
+                    accentColor = AppDesignTokens.Primary,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(bottom = AppDesignTokens.BottomNavScrollClearance)
                 )
             } else {
                 LazyColumn(
                     state = listState,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 12.dp),
+                    contentPadding = PaddingValues(bottom = AppDesignTokens.BottomNavScrollClearance),
                     modifier = Modifier.weight(1f)
                 ) {
                     items(filteredLogs, key = { it.notificationId }) { item ->
@@ -454,36 +511,29 @@ fun NotificationLogRow(logItem: NotificationLogItem) {
         SimpleDateFormat("MMM dd, hh:mm a", Locale.getDefault()).format(Date(logItem.timestamp))
     }
 
-    val (brandIcon, brandColor) = remember(logItem.appName, logItem.packageName, logItem.title) {
+    val (_, brandColor) = remember(logItem.appName, logItem.packageName, logItem.title) {
         getAppBrandMeta(logItem.appName, logItem.packageName, logItem.title)
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkCardBackground),
-        border = BorderStroke(1.dp, CardBorder)
-    ) {
+    val brandKey = remember(logItem.appName, logItem.packageName, logItem.title) {
+        resolveSocialBrandKey(logItem.appName, logItem.packageName, logItem.title)
+    }
+
+    val cleanedTitle = remember(logItem.title) {
+        logItem.title.removePrefix("📩").trim()
+    }
+
+    SlateCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(14.dp),
             verticalAlignment = Alignment.Top
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(brandColor.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = brandIcon,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = brandColor
-                )
-            }
+            SocialAppBrandTileIcon(
+                appKey = brandKey,
+                size = 40.dp
+            )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(
@@ -493,8 +543,8 @@ fun NotificationLogRow(logItem: NotificationLogItem) {
                 ) {
                     Text(
                         text = logItem.appName.ifBlank { logItem.packageName },
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = brandColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -503,25 +553,26 @@ fun NotificationLogRow(logItem: NotificationLogItem) {
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = dateStr,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TextMuted
+                        fontSize = 11.sp,
+                        color = AppDesignTokens.TextMuted
                     )
                 }
-                if (logItem.title.isNotBlank()) {
+                if (cleanedTitle.isNotBlank()) {
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
-                        text = logItem.title,
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = cleanedTitle,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary
+                        color = AppDesignTokens.TextPrimary
                     )
                 }
                 if (logItem.text.isNotBlank()) {
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
                         text = logItem.text,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        fontSize = 13.sp,
+                        color = AppDesignTokens.TextSecondary,
+                        lineHeight = 18.sp
                     )
                 }
             }
@@ -540,23 +591,23 @@ fun getAppBrandMeta(appName: String, packageName: String, title: String): Pair<I
     return when {
         nameWords.contains("imo") || pkgSegments.contains("imo") || pkgLower.contains("imoim") -> Pair(SocialBrandIcons.Imo, Color(0xFF1976D2))
         nameLower.contains("telegram") || pkgLower.contains("telegram") -> Pair(SocialBrandIcons.Telegram, Color(0xFF0088CC))
-        nameLower.contains("whatsapp") || pkgLower.contains("whatsapp") -> Pair(SocialBrandIcons.WhatsApp, Color(0xFF25D366))
+        nameLower.contains("whatsapp") || pkgLower.contains("whatsapp") -> Pair(SocialBrandIcons.WhatsApp, Color(0xFF16A34A))
         nameLower.contains("messenger") || pkgLower.contains("orca") -> Pair(SocialBrandIcons.Messenger, Color(0xFF0084FF))
-        nameLower.contains("youtube") || pkgLower.contains("youtube") -> Pair(SocialBrandIcons.YouTube, Color(0xFFFF0000))
+        nameLower.contains("youtube") || pkgLower.contains("youtube") -> Pair(SocialBrandIcons.YouTube, Color(0xFFDC2626))
         nameLower.contains("instagram") || pkgLower.contains("instagram") -> Pair(SocialBrandIcons.Instagram, Color(0xFFE1306C))
-        nameLower.contains("snapchat") || pkgLower.contains("snapchat") -> Pair(SocialBrandIcons.Snapchat, Color(0xFFE5A623))
-        nameLower.contains("skype") || pkgLower.contains("skype") -> Pair(SocialBrandIcons.Skype, Color(0xFF00AFF0))
+        nameLower.contains("snapchat") || pkgLower.contains("snapchat") -> Pair(SocialBrandIcons.Snapchat, Color(0xFFD97706))
+        nameLower.contains("skype") || pkgLower.contains("skype") -> Pair(SocialBrandIcons.Skype, Color(0xFF0284C7))
         nameLower.contains("gmail") || pkgLower.contains("android.gm") -> Pair(SocialBrandIcons.Gmail, Color(0xFFEA4335))
-        nameLower.contains("twitter") || pkgLower.contains("twitter") -> Pair(SocialBrandIcons.TwitterX, Color(0xFF1DA1F2))
+        nameLower.contains("twitter") || pkgLower.contains("twitter") -> Pair(SocialBrandIcons.TwitterX, Color(0xFF0EA5E9))
         nameLower.contains("tinder") || pkgLower.contains("tinder") -> Pair(SocialBrandIcons.Tinder, Color(0xFFFD3A73))
-        nameLower.contains("hangouts") || nameLower.contains("google chat") || pkgLower.contains("hangouts") -> Pair(SocialBrandIcons.Messenger, Color(0xFF34A853))
-        nameWords.contains("line") || pkgSegments.contains("line") || pkgLower.contains("linecorp") -> Pair(SocialBrandIcons.WhatsApp, Color(0xFF00C300))
+        nameLower.contains("hangouts") || nameLower.contains("google chat") || pkgLower.contains("hangouts") -> Pair(SocialBrandIcons.Messenger, Color(0xFF16A34A))
+        nameWords.contains("line") || pkgSegments.contains("line") || pkgLower.contains("linecorp") -> Pair(SocialBrandIcons.WhatsApp, Color(0xFF059669))
         nameLower.contains("viber") || pkgLower.contains("viber") -> Pair(SocialBrandIcons.Messenger, Color(0xFF7360F2))
         nameLower.contains("signal") || pkgLower.contains("signal") -> Pair(SocialBrandIcons.Messenger, Color(0xFF3A76F0))
         nameLower.contains("wechat") || pkgLower.contains("wechat") -> Pair(SocialBrandIcons.WhatsApp, Color(0xFF07C160))
-        combined.contains("phone") || combined.contains("call") || combined.contains("dialer") -> Pair(Icons.Default.Phone, Color(0xFF06B6D4))
-        combined.contains("sms") || combined.contains("messaging") || combined.contains("📩") -> Pair(Icons.AutoMirrored.Filled.Message, Color(0xFF0EA5E9))
-        combined.contains("gallery") || combined.contains("photo") -> Pair(Icons.Default.Image, Color(0xFFF59E0B))
-        else -> Pair(Icons.Default.Notifications, Color(0xFF8B5CF6))
+        combined.contains("phone") || combined.contains("call") || combined.contains("dialer") -> Pair(Icons.Rounded.Call, Color(0xFF3B82F6))
+        combined.contains("sms") || combined.contains("messaging") || combined.contains("📩") -> Pair(Icons.Rounded.Sms, Color(0xFF3B82F6))
+        combined.contains("gallery") || combined.contains("photo") -> Pair(Icons.Rounded.PhotoLibrary, Color(0xFFF59E0B))
+        else -> Pair(Icons.Rounded.Notifications, Color(0xFF3B82F6))
     }
 }

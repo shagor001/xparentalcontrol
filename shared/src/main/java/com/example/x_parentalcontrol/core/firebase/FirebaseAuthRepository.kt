@@ -6,12 +6,15 @@ import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 
 class FirebaseAuthRepository {
 
     companion object {
         private const val TAG = "FirebaseAuthRepo"
+        private val anonymousAuthMutex = Mutex()
     }
 
     private val auth: FirebaseAuth?
@@ -99,20 +102,28 @@ class FirebaseAuthRepository {
         val a = auth ?: return Result.failure(
             IllegalStateException("Firebase is not configured. Please add google-services.json to the app/ directory.")
         )
-        val existing = a.currentUser
-        if (existing != null && existing.isAnonymous) {
-            return Result.success(existing)
+        // Fast path: already signed in anonymously (zero lock contention)
+        val fastExisting = a.currentUser
+        if (fastExisting != null && fastExisting.isAnonymous) {
+            return Result.success(fastExisting)
         }
-        return try {
-            if (existing != null && !existing.isAnonymous) {
-                a.signOut()
+        return anonymousAuthMutex.withLock {
+            // Double-check after acquiring lock so concurrent callers reuse the single UID
+            val existing = a.currentUser
+            if (existing != null && existing.isAnonymous) {
+                return@withLock Result.success(existing)
             }
-            val result = a.signInAnonymously().await()
-            val user = result.user ?: return Result.failure(Exception("Anonymous sign-in failed"))
-            Result.success(user)
-        } catch (e: Exception) {
-            Log.e(TAG, "Anonymous sign-in failed: ${e.message}")
-            Result.failure(e)
+            try {
+                if (existing != null && !existing.isAnonymous) {
+                    a.signOut()
+                }
+                val result = a.signInAnonymously().await()
+                val user = result.user ?: return@withLock Result.failure(Exception("Anonymous sign-in failed"))
+                Result.success(user)
+            } catch (e: Exception) {
+                Log.e(TAG, "Anonymous sign-in failed: ${e.message}")
+                Result.failure(e)
+            }
         }
     }
 

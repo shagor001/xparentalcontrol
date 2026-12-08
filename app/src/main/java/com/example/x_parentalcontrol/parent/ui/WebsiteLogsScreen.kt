@@ -53,10 +53,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.core.model.PolicyRuleCodec
 import com.example.x_parentalcontrol.core.model.WebsiteLogItem
 import com.example.x_parentalcontrol.ui.components.GuardianEmptyState
@@ -112,10 +114,10 @@ fun WebsiteLogsScreen(
         topBar = {
             TopAppBar(
                 colors = guardianTopBarColors(),
-                title = { Text("Visited Websites (${websiteLogs.size})", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(id = R.string.visited_websites_fmt, websiteLogs.size), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(id = R.string.back))
                     }
                 },
                 actions = {
@@ -138,13 +140,17 @@ fun WebsiteLogsScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Shield,
-                                    contentDescription = "Safe Browsing Rules",
+                                    contentDescription = stringResource(id = R.string.safe_browsing_blocker),
                                     tint = if (ruleCount > 0) DangerRed else PrimaryAccent,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (ruleCount > 0) "Filters ($ruleCount)" else "Block Sites",
+                                    text = if (ruleCount > 0) {
+                                        stringResource(id = R.string.filters_fmt, ruleCount)
+                                    } else {
+                                        stringResource(id = R.string.block_sites)
+                                    },
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TextPrimary
@@ -175,13 +181,13 @@ fun WebsiteLogsScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "Safe Browsing Blocker",
+                            text = stringResource(id = R.string.safe_browsing_blocker),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary
                         )
                         Text(
-                            text = "Block specific domains (e.g. tiktok.com) or URL keywords across child browsers.",
+                            text = stringResource(id = R.string.safe_browsing_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -190,7 +196,7 @@ fun WebsiteLogsScreen(
                             FilterChip(
                                 selected = !isKeywordMode,
                                 onClick = { isKeywordMode = false },
-                                label = { Text("Domain", fontSize = 12.sp) },
+                                label = { Text(stringResource(id = R.string.domain_chip), fontSize = 12.sp) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = PrimaryAccent.copy(alpha = 0.22f),
                                     selectedLabelColor = TextPrimary
@@ -199,7 +205,7 @@ fun WebsiteLogsScreen(
                             FilterChip(
                                 selected = isKeywordMode,
                                 onClick = { isKeywordMode = true },
-                                label = { Text("Keyword", fontSize = 12.sp) },
+                                label = { Text(stringResource(id = R.string.keyword_chip), fontSize = 12.sp) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = WarningAmber.copy(alpha = 0.22f),
                                     selectedLabelColor = TextPrimary

@@ -1,6 +1,7 @@
 package com.example.x_parentalcontrol.parent.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -9,63 +10,150 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.BatteryChargingFull
-import androidx.compose.material.icons.filled.BatteryFull
-import androidx.compose.material.icons.filled.BatteryStd
-import androidx.compose.material.icons.filled.PhonelinkSetup
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.SignalCellularAlt
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.BatteryFull
+import androidx.compose.material.icons.rounded.BatteryStd
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.SignalCellularAlt
+import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.WorkspacePremium
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.core.model.ChildDevice
-import com.example.x_parentalcontrol.ui.components.GuardianFilterChip
-import com.example.x_parentalcontrol.ui.theme.CardBorder
-import com.example.x_parentalcontrol.ui.theme.DangerRed
-import com.example.x_parentalcontrol.ui.theme.DarkCardBackground
-import com.example.x_parentalcontrol.ui.theme.PrimaryAccent
-import com.example.x_parentalcontrol.ui.theme.SecondaryAccent
-import com.example.x_parentalcontrol.ui.theme.SuccessGreen
-import com.example.x_parentalcontrol.ui.theme.SurfaceElevated
-import com.example.x_parentalcontrol.ui.theme.TextMuted
-import com.example.x_parentalcontrol.ui.theme.TextPrimary
-import com.example.x_parentalcontrol.ui.theme.TextSecondary
-import com.example.x_parentalcontrol.ui.theme.WarningAmber
+import com.example.x_parentalcontrol.ui.theme.AppDesignTokens
+import com.example.x_parentalcontrol.ui.theme.SlateCard
+import com.example.x_parentalcontrol.ui.theme.SlateFilterChip
+
+/**
+ * Pinned dark glassmorphic Top App Bar for the Parent Dashboard.
+ * Uses [statusBarsPadding] so the header and device status card never clip under the status bar.
+ */
+@Composable
+fun DashboardTopBar(
+    planLabel: String?,
+    isPlanExpired: Boolean = false,
+    onOpenSubscription: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val glowBlue = AppDesignTokens.Primary
+    val glowCyan = AppDesignTokens.CyanAccent
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(AppDesignTokens.PageBg)
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.Start,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Blue glowing shield icon
+        Box(
+            modifier = Modifier.size(36.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            glowCyan.copy(alpha = 0.36f),
+                            glowBlue.copy(alpha = 0.14f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width / 2f, size.height / 2f),
+                        radius = size.minDimension * 0.56f
+                    )
+                )
+            }
+            Icon(
+                imageVector = Icons.Rounded.Shield,
+                contentDescription = null,
+                tint = AppDesignTokens.Primary,
+                modifier = Modifier.size(23.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.width(6.dp))
+
+        Text(
+            text = stringResource(id = R.string.app_name),
+            fontSize = 17.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = AppDesignTokens.TextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+
+        if (!planLabel.isNullOrBlank()) {
+            Spacer(modifier = Modifier.width(8.dp))
+            val pillTextColor = if (isPlanExpired) AppDesignTokens.Destructive else AppDesignTokens.Success
+            val pillBg = if (isPlanExpired) AppDesignTokens.DestructiveBg else AppDesignTokens.SuccessBg
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(pillBg)
+                    .clickable(onClick = onOpenSubscription)
+                    .padding(horizontal = 9.dp, vertical = 3.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = planLabel,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = pillTextColor,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
 
 @Composable
 fun ChildProfileStatusCard(
     devices: List<ChildDevice>,
     selectedDevice: ChildDevice?,
     pendingPairingCount: Int = 0,
+    @Suppress("UNUSED_PARAMETER") planId: String? = null,
     planLabel: String? = null,
     isPlanExpired: Boolean = false,
     dailyActionsRemaining: Int? = null,
@@ -75,6 +163,7 @@ fun ChildProfileStatusCard(
     onOpenPairing: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onRefresh: () -> Unit = {},
+    showTopBar: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val activeDevice = selectedDevice ?: devices.firstOrNull()
@@ -84,388 +173,412 @@ fun ChildProfileStatusCard(
     val isRecentlySynced = activeDevice != null && (now - activeDevice.lastSyncTimestamp) < 120_000L
     val isOnline = activeDevice != null && activeDevice.isOnline && isRecentlySynced
 
-    val lastSyncText = remember(activeDevice?.lastSyncTimestamp, isConnected, now) {
-        if (!isConnected || activeDevice == null) {
-            "Not Paired"
-        } else {
-            val diffMs = (now - activeDevice.lastSyncTimestamp).coerceAtLeast(0L)
-            when {
-                diffMs < 60_000L -> "Just now"
-                diffMs < 3600_000L -> "${diffMs / 60_000L}m ago"
-                diffMs < 86400_000L -> "${diffMs / 3600_000L}h ago"
-                else -> "${diffMs / 86400_000L}d ago"
-            }
+    val lastSyncText = if (!isConnected || activeDevice == null) {
+        stringResource(id = R.string.not_paired)
+    } else {
+        val diffMs = (now - activeDevice.lastSyncTimestamp).coerceAtLeast(0L)
+        when {
+            diffMs < 60_000L -> stringResource(id = R.string.just_now)
+            diffMs < 3600_000L -> stringResource(id = R.string.mins_ago_fmt, diffMs / 60_000L)
+            diffMs < 86400_000L -> stringResource(id = R.string.hours_ago_fmt, diffMs / 3600_000L)
+            else -> stringResource(id = R.string.days_ago_fmt, diffMs / 86400_000L)
         }
     }
 
     val batteryLevel = activeDevice?.batteryLevel ?: 0
-    val batteryColor = when {
-        !isConnected -> TextMuted
-        batteryLevel >= 50 -> SuccessGreen
-        batteryLevel >= 20 -> WarningAmber
-        else -> DangerRed
-    }
     val batteryIcon = when {
-        batteryLevel >= 80 -> Icons.Default.BatteryFull
-        batteryLevel >= 30 -> Icons.Default.BatteryStd
-        else -> Icons.Default.BatteryChargingFull
+        batteryLevel >= 80 -> Icons.Rounded.BatteryFull
+        batteryLevel >= 30 -> Icons.Rounded.BatteryStd
+        else -> Icons.Rounded.BatteryChargingFull
     }
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkCardBackground),
-        border = BorderStroke(1.dp, CardBorder)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            PrimaryAccent.copy(alpha = 0.08f),
-                            Color.Transparent
-                        )
-                    )
-                )
-                .padding(18.dp)
+    var showCardMenu by remember { mutableStateOf(false) }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        if (showTopBar) {
+            DashboardTopBar(
+                planLabel = planLabel,
+                isPlanExpired = isPlanExpired,
+                onOpenSubscription = onOpenSubscription
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+        }
+
+        val glowCyan = AppDesignTokens.CyanAccent
+        val glowBlue = AppDesignTokens.Primary
+
+        // Flat dark slate Device Status Header Card (#111827, 16dp radius, subtle glass edge border)
+        SlateCard(
+            modifier = Modifier.fillMaxWidth(),
+            borderColor = AppDesignTokens.CardBorder
         ) {
-            // Top Brand Bar Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(PrimaryAccent.copy(alpha = 0.18f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Shield,
-                            contentDescription = null,
-                            tint = PrimaryAccent,
-                            modifier = Modifier.size(17.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = "X-Parental Control",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary
-                    )
-                }
-
+                // Top Row: 44dp #1A2234 icon container with glowing blue smartphone + Name & status + ⋮ menu
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (!isConnected) Modifier.clickable(onClick = onOpenPairing) else Modifier
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    if (!planLabel.isNullOrBlank()) {
-                        val badgeColor = when {
-                            isPlanExpired -> DangerRed
-                            planLabel.equals("VIP", ignoreCase = true) -> WarningAmber
-                            planLabel.equals("PRO", ignoreCase = true) -> PrimaryAccent
-                            else -> SecondaryAccent
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = badgeColor.copy(alpha = 0.16f),
-                            border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.5f)),
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .clickable(onClick = onOpenSubscription)
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(AppDesignTokens.MutedSurface),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = if (isPlanExpired) "$planLabel • EXPIRED" else planLabel,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = badgeColor,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
-                    }
-
-                    Surface(
-                        shape = CircleShape,
-                        color = SurfaceElevated,
-                        border = BorderStroke(1.dp, CardBorder)
-                    ) {
-                        IconButton(onClick = onRefresh, modifier = Modifier.size(34.dp)) {
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(
+                                            glowCyan.copy(alpha = 0.34f),
+                                            glowBlue.copy(alpha = 0.12f),
+                                            Color.Transparent
+                                        ),
+                                        center = Offset(size.width / 2f, size.height / 2f),
+                                        radius = size.minDimension * 0.56f
+                                    )
+                                )
+                            }
                             Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = "Refresh",
-                                tint = TextPrimary,
-                                modifier = Modifier.size(18.dp)
+                                imageVector = Icons.Rounded.Smartphone,
+                                contentDescription = null,
+                                tint = AppDesignTokens.CyanAccent,
+                                modifier = Modifier.size(22.dp)
                             )
                         }
-                    }
 
-                    Surface(
-                        shape = CircleShape,
-                        color = SurfaceElevated,
-                        border = BorderStroke(1.dp, CardBorder)
-                    ) {
-                        IconButton(onClick = onOpenSettings, modifier = Modifier.size(34.dp)) {
-                            BadgedBox(
-                                badge = {
-                                    if (pendingPairingCount > 0) {
-                                        Badge(containerColor = PrimaryAccent, contentColor = Color.White) {
-                                            Text("$pendingPairingCount", fontSize = 9.sp)
-                                        }
-                                    }
+                        Spacer(modifier = Modifier.width(12.dp))
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = activeDevice?.deviceName?.ifBlank { activeDevice.model }
+                                    ?: stringResource(id = R.string.no_connected_device),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AppDesignTokens.TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            if (isConnected) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(if (isOnline) AppDesignTokens.Success else AppDesignTokens.TextMuted)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = if (isOnline) {
+                                            stringResource(id = R.string.online)
+                                        } else {
+                                            stringResource(id = R.string.offline)
+                                        },
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (isOnline) AppDesignTokens.Success else AppDesignTokens.TextSecondary
+                                    )
                                 }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Settings,
-                                    contentDescription = "Settings",
-                                    tint = TextPrimary,
-                                    modifier = Modifier.size(18.dp)
+                            } else {
+                                Text(
+                                    text = stringResource(id = R.string.pair_a_child_phone),
+                                    fontSize = 12.sp,
+                                    color = AppDesignTokens.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
                     }
-                }
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
 
-            // Device Identity Row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(
-                        if (!isConnected) Modifier.clickable(onClick = onOpenPairing) else Modifier
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(15.dp))
-                            .background(SecondaryAccent.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PhonelinkSetup,
-                            contentDescription = null,
-                            tint = SecondaryAccent,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                    if (isConnected) {
+                        Box {
+                            IconButton(
+                                onClick = { showCardMenu = true },
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Box {
+                                    Icon(
+                                        imageVector = Icons.Outlined.MoreVert,
+                                        contentDescription = stringResource(id = R.string.settings),
+                                        tint = AppDesignTokens.TextSecondary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    if (pendingPairingCount > 0) {
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .size(7.dp)
+                                                .clip(CircleShape)
+                                                .background(AppDesignTokens.Destructive)
+                                        )
+                                    }
+                                }
+                            }
 
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Column {
-                        Text(
-                            text = activeDevice?.deviceName?.ifBlank { activeDevice.model } ?: "No Connected Device",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = if (isConnected) "Model: ${activeDevice.model}" else "Pair a child phone using QR Code",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                if (isConnected) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(
-                                if (isOnline) SuccessGreen.copy(alpha = 0.14f)
-                                else TextMuted.copy(alpha = 0.16f)
-                            )
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                            DropdownMenu(
+                                expanded = showCardMenu,
+                                onDismissRequest = { showCardMenu = false },
+                                containerColor = AppDesignTokens.CardSurface,
+                                border = BorderStroke(1.dp, AppDesignTokens.CardBorder)
+                            ) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(id = R.string.settings),
+                                            color = AppDesignTokens.TextPrimary,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Settings,
+                                            contentDescription = null,
+                                            tint = AppDesignTokens.TextSecondary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    },
+                                    onClick = {
+                                        showCardMenu = false
+                                        onOpenSettings()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(id = R.string.refresh),
+                                            color = AppDesignTokens.TextPrimary,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Refresh,
+                                            contentDescription = null,
+                                            tint = AppDesignTokens.TextSecondary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    },
+                                    onClick = {
+                                        showCardMenu = false
+                                        onRefresh()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = "Manage Plan",
+                                            color = AppDesignTokens.Primary,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.WorkspacePremium,
+                                            contentDescription = null,
+                                            tint = AppDesignTokens.Primary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    },
+                                    onClick = {
+                                        showCardMenu = false
+                                        onOpenSubscription()
+                                    }
+                                )
+                            }
+                        }
+                    } else {
                         Box(
                             modifier = Modifier
-                                .size(7.dp)
+                                .size(34.dp)
                                 .clip(CircleShape)
-                                .background(if (isOnline) SuccessGreen else TextMuted)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = if (isOnline) "Online" else "Offline",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isOnline) SuccessGreen else TextSecondary
-                        )
-                    }
-                } else {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Surface(
-                        shape = CircleShape,
-                        color = PrimaryAccent,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .clickable(onClick = onOpenPairing)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp),
+                                .background(AppDesignTokens.Primary)
+                                .clickable(onClick = onOpenPairing),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = "Pair Phone",
-                                tint = Color.White,
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                contentDescription = stringResource(id = R.string.pair_child_device),
+                                tint = AppDesignTokens.OnPrimary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
                     }
                 }
-            }
 
-            // Optional Device Switcher Pills when multiple child devices are paired
-            if (devices.size > 1) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    devices.forEach { dev ->
-                        val selected = dev.deviceId == activeDevice?.deviceId
-                        GuardianFilterChip(
-                            selected = selected,
-                            onClick = { onSelectDevice(dev) },
-                            label = dev.deviceName.ifBlank { dev.model },
-                            accentColor = SecondaryAccent
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Status Metrics Row (Battery % & Last Sync)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Surface(
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp),
-                    color = SurfaceElevated,
-                    border = BorderStroke(1.dp, CardBorder)
-                ) {
+                // Multi-device switcher chips when more than 1 child device is paired
+                if (devices.size > 1) {
+                    Spacer(modifier = Modifier.height(10.dp))
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = batteryIcon,
-                                contentDescription = null,
-                                tint = batteryColor,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Battery",
-                                fontSize = 12.sp,
-                                color = TextSecondary
+                        devices.forEach { dev ->
+                            val selected = dev.deviceId == activeDevice?.deviceId
+                            SlateFilterChip(
+                                selected = selected,
+                                onClick = { onSelectDevice(dev) },
+                                label = dev.deviceName.ifBlank { dev.model }
                             )
                         }
+                    }
+                }
 
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Stats Row: Monochrome Battery XX% on left; Monochrome Sync time on right
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = batteryIcon,
+                            contentDescription = null,
+                            tint = AppDesignTokens.TextSecondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "${stringResource(id = R.string.battery)} ",
+                            fontSize = 13.sp,
+                            color = AppDesignTokens.TextSecondary
+                        )
                         Text(
                             text = if (isConnected) "$batteryLevel%" else "--%",
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
+                            fontWeight = FontWeight.SemiBold,
+                            color = AppDesignTokens.TextPrimary
                         )
                     }
-                }
 
-                Surface(
-                    modifier = Modifier.weight(1.15f),
-                    shape = RoundedCornerShape(14.dp),
-                    color = SurfaceElevated,
-                    border = BorderStroke(1.dp, CardBorder)
-                ) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable(onClick = onRefresh)
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.SignalCellularAlt,
-                                contentDescription = null,
-                                tint = SecondaryAccent,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Sync",
-                                fontSize = 12.sp,
-                                color = TextSecondary
-                            )
-                        }
-
+                        Icon(
+                            imageVector = Icons.Rounded.SignalCellularAlt,
+                            contentDescription = stringResource(id = R.string.refresh),
+                            tint = AppDesignTokens.TextSecondary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Sync ",
+                            fontSize = 13.sp,
+                            color = AppDesignTokens.TextSecondary
+                        )
                         Text(
                             text = lastSyncText,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isOnline) TextPrimary else TextSecondary
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AppDesignTokens.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
-            }
 
-            if (dailyActionsRemaining != null && dailyActionsQuota != null) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onOpenSubscription),
-                    shape = RoundedCornerShape(12.dp),
-                    color = SurfaceElevated,
-                    border = BorderStroke(1.dp, CardBorder)
-                ) {
+                // Slim 6dp rounded gradient progress bar + Quota row with inline Manage Plan link
+                if (dailyActionsRemaining != null && dailyActionsQuota != null) {
+                    val safeQuota = dailyActionsQuota.coerceAtLeast(1)
+                    val progress = (dailyActionsRemaining.toFloat() / safeQuota.toFloat()).coerceIn(0f, 1f)
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(AppDesignTokens.MutedSurface)
+                    ) {
+                        if (progress > 0f) {
+                            val fillBrush = if (dailyActionsRemaining == 0) {
+                                Brush.horizontalGradient(
+                                    listOf(AppDesignTokens.Warning, AppDesignTokens.Warning)
+                                )
+                            } else {
+                                Brush.horizontalGradient(
+                                    listOf(AppDesignTokens.CyanAccent, AppDesignTokens.Primary)
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(progress)
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(50))
+                                    .background(fillBrush)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable(onClick = onOpenSubscription)
+                            .padding(vertical = 1.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Daily Remote Actions Remaining",
-                            fontSize = 11.sp,
-                            color = TextSecondary
-                        )
-                        Text(
-                            text = "$dailyActionsRemaining / $dailyActionsQuota • Manage Plan",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (dailyActionsRemaining == 0) DangerRed else PrimaryAccent
+                            text = buildAnnotatedString {
+                                withStyle(SpanStyle(color = AppDesignTokens.TextSecondary)) {
+                                    append("Daily Remote Actions Remaining: ")
+                                }
+                                withStyle(
+                                    SpanStyle(
+                                        color = if (dailyActionsRemaining == 0) {
+                                            AppDesignTokens.Warning
+                                        } else {
+                                            AppDesignTokens.TextPrimary
+                                        },
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                ) {
+                                    append("$dailyActionsRemaining / $dailyActionsQuota")
+                                }
+                                withStyle(SpanStyle(color = AppDesignTokens.TextMuted)) {
+                                    append(" · ")
+                                }
+                                withStyle(
+                                    SpanStyle(
+                                        color = AppDesignTokens.Primary,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                ) {
+                                    append("Manage Plan")
+                                }
+                            },
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

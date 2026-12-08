@@ -1,0 +1,21 @@
+<resources>
+    <string name="shared_app_name">شیئرڈ ماڈیول</string>
+    <string name="interval_5m">5 منٹ</string>
+    <string name="interval_15m">15 منٹ</string>
+    <string name="interval_30m">30 منٹ</string>
+    <string name="interval_1h">1 گھنٹہ</string>
+    <string name="interval_2h">2 گھنٹے</string>
+    <string name="interval_4h">4 گھنٹے</string>
+    <string name="interval_8h">8 گھنٹے</string>
+    <string name="interval_12h">12 گھنٹے</string>
+    <string name="interval_minutes_fmt">%1$d منٹ</string>
+    <string name="interval_hours_fmt">%1$d گھنٹے</string>
+    <string name="plan_name_free">فری پلان</string>
+    <string name="plan_name_pro">پرو پلان</string>
+    <string name="plan_name_vip">وی آئی پی پلان</string>
+    <string name="plan_name_custom">کسٹم پلان</string>
+    <string name="status_active">فعال</string>
+    <string name="status_expired">میعاد ختم</string>
+    <string name="status_suspended">معطل</string>
+    <string name="status_pending_approval">منظوری باقی ہے</string>
+</resources>

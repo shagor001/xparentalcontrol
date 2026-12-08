@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -57,6 +58,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.ui.components.guardianTextFieldColors
 import com.example.x_parentalcontrol.ui.theme.CardBorder
 import com.example.x_parentalcontrol.ui.theme.DangerContainerDark
@@ -89,7 +91,7 @@ fun ParentAuthScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(Color(0xFF0E162B), DarkBackground)
+                    colors = listOf(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.background)
                 )
             )
             .pointerInput(Unit) {
@@ -125,7 +127,7 @@ fun ParentAuthScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = if (isRegistering) "Create Family Account" else "Welcome Back",
+                text = if (isRegistering) stringResource(R.string.create_family_account) else stringResource(R.string.welcome_back),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.ExtraBold,
                 color = TextPrimary,
@@ -136,9 +138,9 @@ fun ParentAuthScreen(
 
             Text(
                 text = if (isRegistering)
-                    "Set up your parent console to pair and protect child devices"
+                    stringResource(R.string.auth_register_subtitle)
                 else
-                    "Sign in to your X-Parental Control parent console",
+                    stringResource(R.string.auth_login_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary,
                 textAlign = TextAlign.Center
@@ -161,7 +163,7 @@ fun ParentAuthScreen(
                         OutlinedTextField(
                             value = familyName,
                             onValueChange = { familyName = it },
-                            label = { Text("Family Name (e.g. Smith Family)") },
+                            label = { Text(stringResource(R.string.family_name)) },
                             leadingIcon = {
                                 Icon(Icons.Default.FamilyRestroom, contentDescription = null, tint = TextSecondary)
                             },
@@ -176,7 +178,7 @@ fun ParentAuthScreen(
                     OutlinedTextField(
                         value = email,
                         onValueChange = { email = it },
-                        label = { Text("Email Address") },
+                        label = { Text(stringResource(R.string.email_address)) },
                         leadingIcon = {
                             Icon(Icons.Default.Email, contentDescription = null, tint = TextSecondary)
                         },
@@ -192,7 +194,7 @@ fun ParentAuthScreen(
                     OutlinedTextField(
                         value = password,
                         onValueChange = { password = it },
-                        label = { Text("Password") },
+                        label = { Text(stringResource(R.string.password)) },
                         leadingIcon = {
                             Icon(Icons.Default.Lock, contentDescription = null, tint = TextSecondary)
                         },
@@ -200,7 +202,7 @@ fun ParentAuthScreen(
                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                 Icon(
                                     imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                    contentDescription = if (passwordVisible) "Hide password" else "Show password",
+                                    contentDescription = if (passwordVisible) stringResource(R.string.hide_password) else stringResource(R.string.show_password),
                                     tint = TextSecondary
                                 )
                             }
@@ -267,7 +269,7 @@ fun ParentAuthScreen(
                             enabled = email.isNotBlank() && password.isNotBlank() && (!isRegistering || familyName.isNotBlank())
                         ) {
                             Text(
-                                text = if (isRegistering) "Register & Create Family" else "Sign In",
+                                text = if (isRegistering) stringResource(R.string.register_create_family) else stringResource(R.string.sign_in),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp
                             )
@@ -285,7 +287,7 @@ fun ParentAuthScreen(
                 ) {
                     TextButton(onClick = { isRegistering = !isRegistering }) {
                         Text(
-                            text = if (isRegistering) "Already have an account? Sign In" else "Don't have an account? Register",
+                            text = if (isRegistering) stringResource(R.string.already_have_account) else stringResource(R.string.dont_have_account),
                             color = SecondaryAccent,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -296,7 +298,7 @@ fun ParentAuthScreen(
                     TextButton(
                         onClick = { if (email.isNotBlank()) onForgotPassword(email) }
                     ) {
-                        Text("Forgot Password?", color = TextSecondary)
+                        Text(stringResource(R.string.forgot_password), color = TextSecondary)
                     }
                 }
             }
@@ -312,7 +314,7 @@ fun ParentAuthScreen(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back to Mode Selection",
+                contentDescription = stringResource(R.string.switch_mode_back),
                 tint = TextPrimary,
                 modifier = Modifier.size(24.dp)
             )

@@ -405,19 +405,25 @@ class RemoteCameraManager(private val context: Context) : LifecycleOwner {
             var bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
 
             val maxDim = maxOf(bitmap.width, bitmap.height)
-            if (maxDim > 800) {
-                val scale = 800f / maxDim
-                val scaled = Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true)
+            if (maxDim > 480) {
+                val scale = 480f / maxDim
+                val scaled = Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt().coerceAtLeast(1), (bitmap.height * scale).toInt().coerceAtLeast(1), true)
                 bitmap.recycle()
                 bitmap = scaled
             }
 
             val outputStream = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 70, outputStream)
+            val format = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                Bitmap.CompressFormat.WEBP_LOSSY
+            } else {
+                @Suppress("DEPRECATION")
+                Bitmap.CompressFormat.WEBP
+            }
+            bitmap.compress(format, 50, outputStream)
             val compressedBytes = outputStream.toByteArray()
             bitmap.recycle()
 
-            "data:image/jpeg;base64," + Base64.encodeToString(compressedBytes, Base64.NO_WRAP)
+            "data:image/webp;base64," + Base64.encodeToString(compressedBytes, Base64.NO_WRAP)
         } catch (e: Exception) {
             Log.e(TAG, "Error converting JPEG to Base64: ${e.message}")
             null
@@ -441,19 +447,25 @@ class RemoteCameraManager(private val context: Context) : LifecycleOwner {
             }
 
             val maxDim = maxOf(bitmap.width, bitmap.height)
-            if (maxDim > 800) {
-                val scale = 800f / maxDim
-                val scaled = Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true)
+            if (maxDim > 480) {
+                val scale = 480f / maxDim
+                val scaled = Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt().coerceAtLeast(1), (bitmap.height * scale).toInt().coerceAtLeast(1), true)
                 bitmap.recycle()
                 bitmap = scaled
             }
 
             val outputStream = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 70, outputStream)
+            val format = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                Bitmap.CompressFormat.WEBP_LOSSY
+            } else {
+                @Suppress("DEPRECATION")
+                Bitmap.CompressFormat.WEBP
+            }
+            bitmap.compress(format, 50, outputStream)
             val compressedBytes = outputStream.toByteArray()
             bitmap.recycle()
 
-            "data:image/jpeg;base64," + Base64.encodeToString(compressedBytes, Base64.NO_WRAP)
+            "data:image/webp;base64," + Base64.encodeToString(compressedBytes, Base64.NO_WRAP)
         } catch (e: Exception) {
             Log.e(TAG, "Error processing ImageProxy: ${e.message}")
             null

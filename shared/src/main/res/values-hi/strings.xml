@@ -1,0 +1,21 @@
+<resources>
+    <string name="shared_app_name">शेयर्ड मॉड्यूल</string>
+    <string name="interval_5m">5 मिनट</string>
+    <string name="interval_15m">15 मिनट</string>
+    <string name="interval_30m">30 मिनट</string>
+    <string name="interval_1h">1 घंटा</string>
+    <string name="interval_2h">2 घंटे</string>
+    <string name="interval_4h">4 घंटे</string>
+    <string name="interval_8h">8 घंटे</string>
+    <string name="interval_12h">12 घंटे</string>
+    <string name="interval_minutes_fmt">%1$d मिनट</string>
+    <string name="interval_hours_fmt">%1$d घंटे</string>
+    <string name="plan_name_free">फ्री प्लान</string>
+    <string name="plan_name_pro">प्रो प्लान</string>
+    <string name="plan_name_vip">वीआईपी प्लान</string>
+    <string name="plan_name_custom">कस्टम प्लान</string>
+    <string name="status_active">सक्रिय</string>
+    <string name="status_expired">समाप्त</string>
+    <string name="status_suspended">निलंबित</string>
+    <string name="status_pending_approval">स्वीकृति लंबित</string>
+</resources>

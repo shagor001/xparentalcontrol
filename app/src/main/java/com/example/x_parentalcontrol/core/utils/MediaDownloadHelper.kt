@@ -29,21 +29,35 @@ object MediaDownloadHelper {
         }
 
         return try {
+            val header = if (base64Data.contains(",")) base64Data.substringBefore(",") else ""
             val clean = if (base64Data.contains(",")) base64Data.substringAfter(",") else base64Data
             val bytes = Base64.decode(clean.trim(), Base64.DEFAULT)
             if (bytes == null || bytes.isEmpty()) {
                 throw IllegalArgumentException("Failed to decode image bytes")
             }
 
-            val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-            val rawName = suggestedFileName.ifBlank { "Photo_$timestamp.jpg" }
-            val sanitized = sanitizeFileName(rawName)
-            val finalFileName = if (sanitized.endsWith(".jpg", true) || sanitized.endsWith(".jpeg", true) || sanitized.endsWith(".png", true)) {
-                sanitized
-            } else {
-                "$sanitized.jpg"
+            val isWebp = header.contains("image/webp", ignoreCase = true)
+            val isPng = header.contains("image/png", ignoreCase = true)
+            val defaultExt = when {
+                isWebp -> ".webp"
+                isPng -> ".png"
+                else -> ".jpg"
             }
-            val mimeType = if (finalFileName.endsWith(".png", true)) "image/png" else "image/jpeg"
+
+            val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+            val rawName = suggestedFileName.ifBlank { "Photo_$timestamp$defaultExt" }
+            val sanitized = sanitizeFileName(rawName)
+            val baseName = sanitized
+                .removeSuffix(".jpg").removeSuffix(".JPG")
+                .removeSuffix(".jpeg").removeSuffix(".JPEG")
+                .removeSuffix(".png").removeSuffix(".PNG")
+                .removeSuffix(".webp").removeSuffix(".WEBP")
+            val finalFileName = "$baseName$defaultExt"
+            val mimeType = when {
+                isWebp -> "image/webp"
+                isPng -> "image/png"
+                else -> "image/jpeg"
+            }
 
             val contentValues = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, finalFileName)

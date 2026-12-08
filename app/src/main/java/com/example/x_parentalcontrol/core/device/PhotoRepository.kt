@@ -149,9 +149,10 @@ class PhotoRepository(private val context: Context) {
             }
             BitmapFactory.decodeFile(imagePath, options)
 
+            val maxTargetDim = 380
             val maxDim = maxOf(options.outWidth, options.outHeight)
             var sampleSize = 1
-            while (maxDim / sampleSize > 600) {
+            while (maxDim / (sampleSize * 2) >= maxTargetDim) {
                 sampleSize *= 2
             }
 
@@ -159,14 +160,32 @@ class PhotoRepository(private val context: Context) {
                 inSampleSize = sampleSize
             }
 
-            val bitmap = BitmapFactory.decodeFile(imagePath, decodeOptions) ?: return null
+            var bitmap = BitmapFactory.decodeFile(imagePath, decodeOptions) ?: return null
+            val decodedMax = maxOf(bitmap.width, bitmap.height)
+            if (decodedMax > maxTargetDim) {
+                val scale = maxTargetDim.toFloat() / decodedMax.toFloat()
+                val scaled = Bitmap.createScaledBitmap(
+                    bitmap,
+                    (bitmap.width * scale).toInt().coerceAtLeast(1),
+                    (bitmap.height * scale).toInt().coerceAtLeast(1),
+                    true
+                )
+                bitmap.recycle()
+                bitmap = scaled
+            }
 
             val outputStream = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 65, outputStream)
+            val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Bitmap.CompressFormat.WEBP_LOSSY
+            } else {
+                @Suppress("DEPRECATION")
+                Bitmap.CompressFormat.WEBP
+            }
+            bitmap.compress(format, 45, outputStream)
             val byteArray = outputStream.toByteArray()
             bitmap.recycle()
 
-            "data:image/jpeg;base64," + Base64.encodeToString(byteArray, Base64.NO_WRAP)
+            "data:image/webp;base64," + Base64.encodeToString(byteArray, Base64.NO_WRAP)
         } catch (e: Exception) {
             Log.e(TAG, "Thumbnail creation error: ${e.message}")
             null

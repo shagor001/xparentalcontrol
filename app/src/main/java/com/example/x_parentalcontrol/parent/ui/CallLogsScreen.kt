@@ -6,10 +6,8 @@ import android.media.MediaPlayer
 import android.util.Base64
 import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -23,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -35,26 +34,26 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.CallMade
-import androidx.compose.material.icons.automirrored.filled.CallMissed
-import androidx.compose.material.icons.automirrored.filled.CallReceived
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.CallEnd
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.CallMade
+import androidx.compose.material.icons.automirrored.rounded.CallMissed
+import androidx.compose.material.icons.automirrored.rounded.CallReceived
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.CallEnd
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -65,45 +64,44 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
 import com.example.x_parentalcontrol.R
 import com.example.x_parentalcontrol.core.model.CallLogItem
 import com.example.x_parentalcontrol.core.utils.MediaDownloadHelper
 import com.example.x_parentalcontrol.ui.components.GuardianEmptyState
-import com.example.x_parentalcontrol.ui.components.GuardianFilterChip
 import com.example.x_parentalcontrol.ui.components.GuardianLoadingState
-import com.example.x_parentalcontrol.ui.components.GuardianScreenHeaderCard
 import com.example.x_parentalcontrol.ui.components.GuardianSearchField
-import com.example.x_parentalcontrol.ui.components.GuardianStatusPill
 import com.example.x_parentalcontrol.ui.components.guardianTopBarColors
-import com.example.x_parentalcontrol.ui.theme.CardBorder
-import com.example.x_parentalcontrol.ui.theme.DangerRed
-import com.example.x_parentalcontrol.ui.theme.DarkBackground
-import com.example.x_parentalcontrol.ui.theme.DarkCardBackground
-import com.example.x_parentalcontrol.ui.theme.SecondaryAccent
-import com.example.x_parentalcontrol.ui.theme.SuccessGreen
-import com.example.x_parentalcontrol.ui.theme.TextMuted
-import com.example.x_parentalcontrol.ui.theme.TextPrimary
-import com.example.x_parentalcontrol.ui.theme.TextSecondary
-import com.example.x_parentalcontrol.ui.theme.WarningAmber
+import com.example.x_parentalcontrol.ui.theme.AppDesignTokens
+import com.example.x_parentalcontrol.ui.theme.SlateCard
+import com.example.x_parentalcontrol.ui.theme.SlateFilterChip
+import com.example.x_parentalcontrol.ui.theme.SlateSectionHeader
+import com.example.x_parentalcontrol.ui.theme.SlateStatusBadge
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+
+private data class CallDateGroup(
+    val label: String,
+    val logs: List<CallLogItem>
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,27 +110,27 @@ fun CallLogsScreen(
     isLoading: Boolean = false,
     showBackIcon: Boolean = false,
     showTopBar: Boolean = true,
+    onFetchCallAudio: (suspend (CallLogItem) -> String?)? = null,
     onBack: () -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedTypeFilter by remember { mutableStateOf("ALL") }
 
     val filteredLogs = remember(callLogs, searchQuery, selectedTypeFilter) {
-        val list = callLogs.filter { log ->
+        callLogs.filter { log ->
             val matchesSearch = searchQuery.isBlank() ||
                 log.callerName.contains(searchQuery, ignoreCase = true) ||
                 log.phoneNumber.contains(searchQuery, ignoreCase = true)
 
             val matchesFilter = when (selectedTypeFilter) {
-                "INCOMING" -> log.callType == "INCOMING"
-                "OUTGOING" -> log.callType == "OUTGOING"
-                "MISSED" -> log.callType == "MISSED"
+                "INCOMING" -> log.callType.equals("INCOMING", ignoreCase = true)
+                "OUTGOING" -> log.callType.equals("OUTGOING", ignoreCase = true)
+                "MISSED" -> log.callType.equals("MISSED", ignoreCase = true)
                 else -> true
             }
 
             matchesSearch && matchesFilter
-        }
-        list.sortedByDescending { it.timestamp }
+        }.sortedByDescending { it.timestamp }
     }
 
     val listState = rememberLazyListState()
@@ -145,15 +143,25 @@ fun CallLogsScreen(
 
     if (showTopBar) {
         Scaffold(
-            containerColor = DarkBackground,
+            containerColor = AppDesignTokens.PageBg,
             topBar = {
                 TopAppBar(
                     colors = guardianTopBarColors(),
-                    title = { Text("Call Logs & History (${callLogs.size})", fontWeight = FontWeight.Bold) },
+                    title = {
+                        Text(
+                            text = "${stringResource(id = R.string.call_logs_header)} (${callLogs.size})",
+                            fontWeight = FontWeight.Bold,
+                            color = AppDesignTokens.TextPrimary
+                        )
+                    },
                     navigationIcon = {
                         if (showBackIcon) {
                             IconButton(onClick = onBack) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = stringResource(id = R.string.back),
+                                    tint = AppDesignTokens.TextPrimary
+                                )
                             }
                         }
                     }
@@ -163,6 +171,7 @@ fun CallLogsScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .background(AppDesignTokens.PageBg)
                     .padding(padding)
                     .padding(horizontal = 16.dp)
             ) {
@@ -174,7 +183,10 @@ fun CallLogsScreen(
                     callLogs = callLogs,
                     filteredLogs = filteredLogs,
                     isLoading = isLoading,
-                    listState = listState
+                    listState = listState,
+                    showHeader = false,
+                    bottomScrollPadding = 24.dp,
+                    onFetchCallAudio = onFetchCallAudio
                 )
             }
         }
@@ -182,9 +194,10 @@ fun CallLogsScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(DarkBackground)
+                .background(AppDesignTokens.PageBg)
                 .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp)
         ) {
             CallLogsBody(
                 searchQuery = searchQuery,
@@ -194,7 +207,10 @@ fun CallLogsScreen(
                 callLogs = callLogs,
                 filteredLogs = filteredLogs,
                 isLoading = isLoading,
-                listState = listState
+                listState = listState,
+                showHeader = true,
+                bottomScrollPadding = AppDesignTokens.BottomNavScrollClearance,
+                onFetchCallAudio = onFetchCallAudio
             )
         }
     }
@@ -209,107 +225,230 @@ fun CallLogsBody(
     callLogs: List<CallLogItem>,
     filteredLogs: List<CallLogItem>,
     isLoading: Boolean = false,
-    listState: LazyListState
+    listState: LazyListState,
+    showHeader: Boolean = true,
+    bottomScrollPadding: androidx.compose.ui.unit.Dp = AppDesignTokens.BottomNavScrollClearance,
+    onFetchCallAudio: (suspend (CallLogItem) -> String?)? = null
 ) {
+    val groupedLogs = remember(filteredLogs) {
+        groupCallsByDate(filteredLogs)
+    }
+
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        GuardianScreenHeaderCard(
-            title = stringResource(id = R.string.call_logs_header),
-            subtitle = "${callLogs.size} total call records",
-            icon = Icons.Default.Call,
-            accentColor = SecondaryAccent,
-            trailingBadge = "${filteredLogs.size} shown"
-        )
+        if (showHeader) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(id = R.string.call_logs_header),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AppDesignTokens.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(id = R.string.total_call_records_fmt, callLogs.size),
+                        fontSize = 13.sp,
+                        color = AppDesignTokens.TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
 
+                Spacer(modifier = Modifier.width(8.dp))
+                SlateStatusBadge(
+                    text = stringResource(id = R.string.shown_fmt, filteredLogs.size),
+                    textColor = AppDesignTokens.Primary,
+                    backgroundColor = AppDesignTokens.PrimaryBg
+                )
+            }
+        }
+
+        // Dark Rounded Search Bar
         GuardianSearchField(
             query = searchQuery,
             onQueryChange = onSearchChange,
             placeholder = stringResource(id = R.string.search_contact_phone)
         )
 
+        // Unified Dark Filter Chips (No white unselected chips)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            GuardianFilterChip(
+            SlateFilterChip(
                 selected = selectedTypeFilter == "ALL",
                 onClick = { onFilterChange("ALL") },
-                label = stringResource(id = R.string.filter_all),
-                accentColor = SecondaryAccent
+                label = stringResource(id = R.string.filter_all)
             )
-            GuardianFilterChip(
+            SlateFilterChip(
                 selected = selectedTypeFilter == "INCOMING",
                 onClick = { onFilterChange("INCOMING") },
-                label = stringResource(id = R.string.filter_incoming),
-                accentColor = SuccessGreen
+                label = stringResource(id = R.string.filter_incoming)
             )
-            GuardianFilterChip(
+            SlateFilterChip(
                 selected = selectedTypeFilter == "OUTGOING",
                 onClick = { onFilterChange("OUTGOING") },
-                label = stringResource(id = R.string.filter_outgoing),
-                accentColor = SecondaryAccent
+                label = stringResource(id = R.string.filter_outgoing)
             )
-            GuardianFilterChip(
+            SlateFilterChip(
                 selected = selectedTypeFilter == "MISSED",
                 onClick = { onFilterChange("MISSED") },
-                label = stringResource(id = R.string.filter_missed),
-                accentColor = WarningAmber
+                label = stringResource(id = R.string.filter_missed)
             )
         }
 
         if (isLoading && filteredLogs.isEmpty()) {
             GuardianLoadingState(
-                title = "Loading call logs...",
-                subtitle = "Fetching recent calls and audio recordings.",
-                accentColor = SecondaryAccent,
-                modifier = Modifier.weight(1f)
+                title = stringResource(id = R.string.loading_call_logs),
+                subtitle = stringResource(id = R.string.loading_call_logs_sub),
+                accentColor = AppDesignTokens.Primary,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(bottom = bottomScrollPadding)
             )
         } else if (filteredLogs.isEmpty()) {
             GuardianEmptyState(
-                icon = Icons.Default.Call,
-                title = "No call records found",
-                subtitle = "Incoming, outgoing, and missed calls will appear here once synced.",
-                accentColor = SecondaryAccent,
-                modifier = Modifier.weight(1f)
+                icon = Icons.Rounded.Call,
+                title = stringResource(id = R.string.no_call_records),
+                subtitle = stringResource(id = R.string.no_call_records_sub),
+                accentColor = AppDesignTokens.Primary,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(bottom = bottomScrollPadding)
             )
         } else {
             LazyColumn(
                 state = listState,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(top = 2.dp, bottom = bottomScrollPadding),
                 modifier = Modifier.weight(1f)
             ) {
-                items(filteredLogs, key = { it.logId }) { log ->
-                    CallLogRow(callLog = log)
+                items(groupedLogs, key = { it.label }) { group ->
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SlateSectionHeader(
+                            title = group.label,
+                            trailingText = "${group.logs.size}"
+                        )
+                        SlateCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                group.logs.forEachIndexed { index, log ->
+                                    CallLogItemRow(
+                                        callLog = log,
+                                        onFetchCallAudio = onFetchCallAudio
+                                    )
+                                    if (index < group.logs.lastIndex) {
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(horizontal = 14.dp),
+                                            thickness = 1.dp,
+                                            color = AppDesignTokens.SubtleDivider
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
     }
 }
 
+private fun groupCallsByDate(logs: List<CallLogItem>): List<CallDateGroup> {
+    if (logs.isEmpty()) return emptyList()
+    val todayCal = Calendar.getInstance()
+    val yesterdayCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
+    val dateFormat = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
+
+    val grouped = LinkedHashMap<String, MutableList<CallLogItem>>()
+    for (log in logs) {
+        val logCal = Calendar.getInstance().apply { timeInMillis = log.timestamp }
+        val label = when {
+            isSameDay(logCal, todayCal) -> "Today"
+            isSameDay(logCal, yesterdayCal) -> "Yesterday"
+            else -> dateFormat.format(Date(log.timestamp))
+        }
+        grouped.getOrPut(label) { mutableListOf() }.add(log)
+    }
+    return grouped.entries.map { (label, items) -> CallDateGroup(label, items) }
+}
+
+private fun isSameDay(a: Calendar, b: Calendar): Boolean {
+    return a.get(Calendar.YEAR) == b.get(Calendar.YEAR) &&
+        a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+}
+
 @Composable
-fun CallLogRow(callLog: CallLogItem) {
-    val dateStr = remember(callLog.timestamp) {
-        SimpleDateFormat("MMM dd, yyyy • hh:mm a", Locale.getDefault()).format(Date(callLog.timestamp))
+fun CallLogRow(
+    callLog: CallLogItem,
+    onFetchCallAudio: (suspend (CallLogItem) -> String?)? = null
+) {
+    SlateCard(modifier = Modifier.fillMaxWidth()) {
+        CallLogItemRow(
+            callLog = callLog,
+            onFetchCallAudio = onFetchCallAudio
+        )
+    }
+}
+
+@Composable
+private fun CallLogItemRow(
+    callLog: CallLogItem,
+    onFetchCallAudio: (suspend (CallLogItem) -> String?)? = null
+) {
+    val timeStr = remember(callLog.timestamp) {
+        SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(callLog.timestamp))
     }
 
     val durationStr = remember(callLog.durationSeconds) {
         formatCallDuration(callLog.durationSeconds)
     }
 
-    val (badgeColor, badgeText, icon) = when (callLog.callType.uppercase()) {
-        "OUTGOING" -> Triple(SecondaryAccent, "OUTGOING", Icons.AutoMirrored.Filled.CallMade)
-        "INCOMING" -> Triple(SuccessGreen, "INCOMING", Icons.AutoMirrored.Filled.CallReceived)
-        "MISSED" -> Triple(WarningAmber, "MISSED", Icons.AutoMirrored.Filled.CallMissed)
-        else -> Triple(DangerRed, "REJECTED", Icons.Default.CallEnd)
+    val (badgeColor, badgeBg, badgeText, icon) = when (callLog.callType.uppercase()) {
+        "OUTGOING" -> Quad(
+            AppDesignTokens.Primary,
+            AppDesignTokens.PrimaryBg,
+            stringResource(id = R.string.filter_outgoing),
+            Icons.AutoMirrored.Rounded.CallMade
+        )
+        "INCOMING" -> Quad(
+            AppDesignTokens.Success,
+            AppDesignTokens.SuccessBg,
+            stringResource(id = R.string.filter_incoming),
+            Icons.AutoMirrored.Rounded.CallReceived
+        )
+        "MISSED" -> Quad(
+            AppDesignTokens.Warning,
+            AppDesignTokens.WarningBg,
+            stringResource(id = R.string.filter_missed),
+            Icons.AutoMirrored.Rounded.CallMissed
+        )
+        else -> Quad(
+            AppDesignTokens.Destructive,
+            AppDesignTokens.DestructiveBg,
+            stringResource(id = R.string.call_rejected),
+            Icons.Rounded.CallEnd
+        )
     }
 
-    val hasRecording = callLog.audioBase64.isNotBlank()
+    val hasRecording = callLog.hasRecording || callLog.audioBase64.isNotBlank()
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    var resolvedAudioBase64 by remember(callLog.logId, callLog.audioBase64) {
+        mutableStateOf(callLog.audioBase64)
+    }
+    var isFetchingAudio by remember(callLog.logId) { mutableStateOf(false) }
     var isPlayerExpanded by remember(callLog.logId) { mutableStateOf(false) }
     var isPlayingAudio by remember(callLog.logId) { mutableStateOf(false) }
     var playbackError by remember(callLog.logId) { mutableStateOf<String?>(null) }
@@ -332,11 +471,11 @@ fun CallLogRow(callLog: CallLogItem) {
         currentPosMs = 0
     }
 
-    fun startOrPreparePlayer(autoPlay: Boolean) {
+    fun startPlayerWithAudio(audioData: String, autoPlay: Boolean) {
         playbackError = null
         val result = createCallAudioPlayer(
             context = context,
-            base64Audio = callLog.audioBase64,
+            base64Audio = audioData,
             initialVolume = if (isMuted) 0f else volumeLevel,
             autoStart = autoPlay,
             onPrepared = { durMs ->
@@ -356,6 +495,58 @@ fun CallLogRow(callLog: CallLogItem) {
             activePlayer = result.first
             activeTempFile = result.second
             isPlayingAudio = autoPlay
+        }
+    }
+
+    fun startOrPreparePlayer(autoPlay: Boolean) {
+        val cached = resolvedAudioBase64
+        if (cached.isNotBlank()) {
+            startPlayerWithAudio(cached, autoPlay)
+            return
+        }
+        if (isFetchingAudio) return
+        playbackError = null
+        coroutineScope.launch {
+            isFetchingAudio = true
+            val fetched = try {
+                onFetchCallAudio?.invoke(callLog).orEmpty()
+            } catch (_: Exception) {
+                ""
+            }
+            isFetchingAudio = false
+            if (fetched.isNotBlank()) {
+                resolvedAudioBase64 = fetched
+                startPlayerWithAudio(fetched, autoPlay)
+            } else {
+                playbackError = "Recording unavailable."
+            }
+        }
+    }
+
+    fun triggerAudioDownload() {
+        val safeCaller = callLog.callerName.ifBlank { callLog.phoneNumber }
+        val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date(callLog.timestamp))
+        val fileName = "Call_${safeCaller}_$ts.m4a"
+        val cached = resolvedAudioBase64
+        if (cached.isNotBlank()) {
+            MediaDownloadHelper.downloadAudio(context, cached, fileName)
+            return
+        }
+        if (isFetchingAudio) return
+        coroutineScope.launch {
+            isFetchingAudio = true
+            val fetched = try {
+                onFetchCallAudio?.invoke(callLog).orEmpty()
+            } catch (_: Exception) {
+                ""
+            }
+            isFetchingAudio = false
+            if (fetched.isNotBlank()) {
+                resolvedAudioBase64 = fetched
+                MediaDownloadHelper.downloadAudio(context, fetched, fileName)
+            } else {
+                playbackError = "Recording unavailable."
+            }
         }
     }
 
@@ -379,234 +570,223 @@ fun CallLogRow(callLog: CallLogItem) {
         }
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkCardBackground),
-        border = BorderStroke(1.dp, CardBorder)
+    val displayName = callLog.callerName.ifBlank { callLog.phoneNumber }
+    val showSubtitleNumber = callLog.callerName.isNotBlank() && callLog.phoneNumber.isNotBlank() && callLog.callerName != callLog.phoneNumber
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Semantic Direction Icon Badge
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(badgeBg),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(badgeColor.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
+                Icon(
+                    imageVector = icon,
+                    contentDescription = badgeText,
+                    tint = badgeColor,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            // Contact Name + Number / Duration
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = displayName,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AppDesignTokens.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = if (showSubtitleNumber) {
+                        "${callLog.phoneNumber} • $durationStr"
+                    } else {
+                        durationStr
+                    },
+                    fontSize = 12.sp,
+                    color = AppDesignTokens.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            // Right-aligned Time + Compact Status Pill (+ optional audio action)
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    text = timeStr,
+                    fontSize = 11.sp,
+                    color = AppDesignTokens.TextMuted,
+                    maxLines = 1
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = badgeColor,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = callLog.callerName.ifBlank { callLog.phoneNumber },
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            if (hasRecording) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(30.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (isPlayerExpanded) SecondaryAccent.copy(alpha = 0.24f)
-                                            else SecondaryAccent.copy(alpha = 0.12f)
-                                        )
-                                        .border(
-                                            width = 1.dp,
-                                            color = if (isPlayerExpanded) SecondaryAccent.copy(alpha = 0.65f)
-                                            else SecondaryAccent.copy(alpha = 0.3f),
-                                            shape = CircleShape,
-                                        )
-                                        .clickable {
-                                            if (isPlayerExpanded) {
-                                                isPlayerExpanded = false
-                                                releaseActiveAudio()
-                                                playbackError = null
-                                            } else {
-                                                isPlayerExpanded = true
-                                                if (activePlayer == null) {
-                                                    startOrPreparePlayer(autoPlay = true)
-                                                }
-                                            }
-                                        },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                        contentDescription = "Toggle Call Recording Player",
-                                        tint = SecondaryAccent,
-                                        modifier = Modifier.size(16.dp),
-                                    )
+                    if (hasRecording) {
+                        Surface(
+                            onClick = {
+                                if (isPlayerExpanded) {
+                                    isPlayerExpanded = false
+                                    releaseActiveAudio()
+                                    playbackError = null
+                                } else {
+                                    isPlayerExpanded = true
+                                    if (activePlayer == null) {
+                                        startOrPreparePlayer(autoPlay = true)
+                                    }
                                 }
-
-                                Box(
-                                    modifier = Modifier
-                                        .size(30.dp)
-                                        .clip(CircleShape)
-                                        .background(SecondaryAccent.copy(alpha = 0.12f))
-                                        .border(
-                                            width = 1.dp,
-                                            color = SecondaryAccent.copy(alpha = 0.3f),
-                                            shape = CircleShape,
-                                        )
-                                        .clickable {
-                                            val safeCaller = callLog.callerName.ifBlank { callLog.phoneNumber }
-                                            val timeStr = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date(callLog.timestamp))
-                                            val fileName = "Call_${safeCaller}_$timeStr.m4a"
-                                            MediaDownloadHelper.downloadAudio(context, callLog.audioBase64, fileName)
-                                        },
-                                    contentAlignment = Alignment.Center,
-                                ) {
+                            },
+                            modifier = Modifier.size(26.dp),
+                            shape = CircleShape,
+                            color = if (isPlayerExpanded) AppDesignTokens.Primary else AppDesignTokens.MutedSurface
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                if (isFetchingAudio) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(12.dp),
+                                        strokeWidth = 1.8.dp,
+                                        color = if (isPlayerExpanded) AppDesignTokens.OnPrimary else AppDesignTokens.Primary
+                                    )
+                                } else {
                                     Icon(
-                                        imageVector = Icons.Default.Download,
-                                        contentDescription = "Download Call Recording",
-                                        tint = SecondaryAccent,
-                                        modifier = Modifier.size(16.dp),
+                                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                        contentDescription = "Toggle Call Recording Player",
+                                        tint = if (isPlayerExpanded) AppDesignTokens.OnPrimary else AppDesignTokens.Primary,
+                                        modifier = Modifier.size(14.dp),
                                     )
                                 }
                             }
-                            GuardianStatusPill(text = badgeText, color = badgeColor)
+                        }
+
+                        Surface(
+                            onClick = { triggerAudioDownload() },
+                            modifier = Modifier.size(26.dp),
+                            shape = CircleShape,
+                            color = AppDesignTokens.MutedSurface
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Download,
+                                    contentDescription = "Download Call Recording",
+                                    tint = AppDesignTokens.TextSecondary,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                            }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = callLog.phoneNumber,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                    SlateStatusBadge(
+                        text = badgeText,
+                        textColor = badgeColor,
+                        backgroundColor = badgeBg
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "Duration: $durationStr",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextSecondary
-                        )
-                        Text(
-                            text = dateStr,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextMuted
-                        )
-                    }
                 }
             }
+        }
 
-            AnimatedVisibility(visible = hasRecording && isPlayerExpanded) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    InlineCallAudioPlayerBar(
-                        isPlaying = isPlayingAudio,
-                        currentPositionMs = currentPosMs,
-                        totalDurationMs = totalDurationMs,
-                        volume = if (isMuted) 0f else volumeLevel,
-                        isMuted = isMuted,
-                        onSkipBack = {
-                            val player = activePlayer ?: return@InlineCallAudioPlayerBar
-                            val target = (currentPosMs - 5000).coerceAtLeast(0)
-                            try {
-                                player.seekTo(target)
-                                currentPosMs = target
-                            } catch (_: Exception) {}
-                        },
-                        onTogglePlayPause = {
-                            val player = activePlayer
-                            if (player == null) {
-                                startOrPreparePlayer(autoPlay = true)
-                            } else if (isPlayingAudio) {
-                                try {
-                                    player.pause()
-                                    currentPosMs = player.currentPosition.coerceAtLeast(0)
-                                    isPlayingAudio = false
-                                } catch (_: Exception) {}
-                            } else {
-                                try {
-                                    player.start()
-                                    isPlayingAudio = true
-                                } catch (_: Exception) {
-                                    releaseActiveAudio()
-                                    startOrPreparePlayer(autoPlay = true)
-                                }
-                            }
-                        },
-                        onSkipForward = {
-                            val player = activePlayer ?: return@InlineCallAudioPlayerBar
-                            val target = (currentPosMs + 5000).coerceAtMost(totalDurationMs)
-                            try {
-                                player.seekTo(target)
-                                currentPosMs = target
-                            } catch (_: Exception) {}
-                        },
-                        onSeekFraction = { fraction ->
-                            val target = (fraction.coerceIn(0f, 1f) * totalDurationMs).toInt()
+        AnimatedVisibility(visible = hasRecording && isPlayerExpanded) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                InlineCallAudioPlayerBar(
+                    isPlaying = isPlayingAudio,
+                    currentPositionMs = currentPosMs,
+                    totalDurationMs = totalDurationMs,
+                    volume = if (isMuted) 0f else volumeLevel,
+                    isMuted = isMuted,
+                    onSkipBack = {
+                        val player = activePlayer ?: return@InlineCallAudioPlayerBar
+                        val target = (currentPosMs - 5000).coerceAtLeast(0)
+                        try {
+                            player.seekTo(target)
                             currentPosMs = target
+                        } catch (_: Exception) {}
+                    },
+                    onTogglePlayPause = {
+                        val player = activePlayer
+                        if (player == null) {
+                            startOrPreparePlayer(autoPlay = true)
+                        } else if (isPlayingAudio) {
                             try {
-                                activePlayer?.seekTo(target)
+                                player.pause()
+                                currentPosMs = player.currentPosition.coerceAtLeast(0)
+                                isPlayingAudio = false
                             } catch (_: Exception) {}
-                        },
-                        onToggleMute = {
-                            isMuted = !isMuted
-                            val appliedVol = if (isMuted) 0f else volumeLevel
+                        } else {
                             try {
-                                activePlayer?.setVolume(appliedVol, appliedVol)
-                            } catch (_: Exception) {}
-                        },
-                        onVolumeChange = { newVol ->
-                            val clamped = newVol.coerceIn(0f, 1f)
-                            volumeLevel = clamped
-                            isMuted = clamped <= 0.01f
-                            try {
-                                activePlayer?.setVolume(clamped, clamped)
-                            } catch (_: Exception) {}
-                        },
-                        onDownload = {
-                            val safeCaller = callLog.callerName.ifBlank { callLog.phoneNumber }
-                            val timeStr = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date(callLog.timestamp))
-                            val fileName = "Call_${safeCaller}_$timeStr.m4a"
-                            MediaDownloadHelper.downloadAudio(context, callLog.audioBase64, fileName)
-                        },
-                    )
+                                player.start()
+                                isPlayingAudio = true
+                            } catch (_: Exception) {
+                                releaseActiveAudio()
+                                startOrPreparePlayer(autoPlay = true)
+                            }
+                        }
+                    },
+                    onSkipForward = {
+                        val player = activePlayer ?: return@InlineCallAudioPlayerBar
+                        val target = (currentPosMs + 5000).coerceAtMost(totalDurationMs)
+                        try {
+                            player.seekTo(target)
+                            currentPosMs = target
+                        } catch (_: Exception) {}
+                    },
+                    onSeekFraction = { fraction ->
+                        val target = (fraction.coerceIn(0f, 1f) * totalDurationMs).toInt()
+                        currentPosMs = target
+                        try {
+                            activePlayer?.seekTo(target)
+                        } catch (_: Exception) {}
+                    },
+                    onToggleMute = {
+                        isMuted = !isMuted
+                        val appliedVol = if (isMuted) 0f else volumeLevel
+                        try {
+                            activePlayer?.setVolume(appliedVol, appliedVol)
+                        } catch (_: Exception) {}
+                    },
+                    onVolumeChange = { newVol ->
+                        val clamped = newVol.coerceIn(0f, 1f)
+                        volumeLevel = clamped
+                        isMuted = clamped <= 0.01f
+                        try {
+                            activePlayer?.setVolume(clamped, clamped)
+                        } catch (_: Exception) {}
+                    },
+                    onDownload = { triggerAudioDownload() },
+                )
 
-                    if (playbackError != null) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = playbackError!!,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = DangerRed
-                        )
-                    }
+                if (playbackError != null) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = playbackError!!,
+                        fontSize = 11.sp,
+                        color = AppDesignTokens.Destructive
+                    )
                 }
             }
         }
     }
 }
+
+private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 
 @Composable
 private fun InlineCallAudioPlayerBar(
@@ -626,136 +806,140 @@ private fun InlineCallAudioPlayerBar(
     val safeTotal = totalDurationMs.coerceAtLeast(1)
     val seekFraction = (currentPositionMs.toFloat() / safeTotal.toFloat()).coerceIn(0f, 1f)
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(50))
-            .background(DarkBackground.copy(alpha = 0.72f))
-            .border(1.dp, TextMuted.copy(alpha = 0.35f), RoundedCornerShape(50))
-            .padding(horizontal = 10.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = AppDesignTokens.MutedSurface
     ) {
-        Box(
+        Row(
             modifier = Modifier
-                .size(26.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onSkipBack),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = Icons.Default.SkipPrevious,
-                contentDescription = "Back 5s",
-                tint = Color.White,
-                modifier = Modifier.size(19.dp),
-            )
-        }
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onSkipBack),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.SkipPrevious,
+                    contentDescription = "Back 5s",
+                    tint = AppDesignTokens.TextPrimary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
 
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onTogglePlayPause),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                contentDescription = if (isPlaying) "Pause" else "Play",
-                tint = Color.White,
-                modifier = Modifier.size(21.dp),
-            )
-        }
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(AppDesignTokens.Primary)
+                    .clickable(onClick = onTogglePlayPause),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (isPlaying) "Pause" else "Play",
+                    tint = AppDesignTokens.OnPrimary,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
 
-        Box(
-            modifier = Modifier
-                .size(26.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onSkipForward),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Default.SkipNext,
-                contentDescription = "Forward 5s",
-                tint = Color.White,
-                modifier = Modifier.size(19.dp),
-            )
-        }
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onSkipForward),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.SkipNext,
+                    contentDescription = "Forward 5s",
+                    tint = AppDesignTokens.TextPrimary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
 
-        Spacer(modifier = Modifier.width(4.dp))
-
-        Text(
-            text = formatPlayerTime(currentPositionMs),
-            color = TextPrimary,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-        )
-
-        Spacer(modifier = Modifier.width(6.dp))
-
-        CompactTrackSlider(
-            value = seekFraction,
-            onValueChange = onSeekFraction,
-            modifier = Modifier
-                .weight(1f)
-                .height(22.dp),
-        )
-
-        Spacer(modifier = Modifier.width(6.dp))
-
-        Text(
-            text = formatPlayerTime(totalDurationMs),
-            color = TextSecondary,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-        )
-
-        Spacer(modifier = Modifier.width(6.dp))
-
-        Box(
-            modifier = Modifier
-                .size(24.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onToggleMute),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = if (isMuted || volume <= 0.01f) {
-                    Icons.AutoMirrored.Filled.VolumeOff
-                } else {
-                    Icons.AutoMirrored.Filled.VolumeUp
-                },
-                contentDescription = "Mute or Unmute",
-                tint = Color.White,
-                modifier = Modifier.size(17.dp),
-            )
-        }
-
-        Spacer(modifier = Modifier.width(4.dp))
-
-        CompactTrackSlider(
-            value = volume,
-            onValueChange = onVolumeChange,
-            modifier = Modifier
-                .width(42.dp)
-                .height(22.dp),
-        )
-
-        if (onDownload != null) {
             Spacer(modifier = Modifier.width(6.dp))
+
+            Text(
+                text = formatPlayerTime(currentPositionMs),
+                color = AppDesignTokens.TextPrimary,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+            )
+
+            Spacer(modifier = Modifier.width(6.dp))
+
+            CompactTrackSlider(
+                value = seekFraction,
+                onValueChange = onSeekFraction,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(22.dp),
+            )
+
+            Spacer(modifier = Modifier.width(6.dp))
+
+            Text(
+                text = formatPlayerTime(totalDurationMs),
+                color = AppDesignTokens.TextMuted,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+            )
+
+            Spacer(modifier = Modifier.width(6.dp))
+
             Box(
                 modifier = Modifier
                     .size(24.dp)
                     .clip(CircleShape)
-                    .clickable(onClick = onDownload),
+                    .clickable(onClick = onToggleMute),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Default.Download,
-                    contentDescription = "Download Recording",
-                    tint = Color.White,
-                    modifier = Modifier.size(17.dp),
+                    imageVector = if (isMuted || volume <= 0.01f) {
+                        Icons.AutoMirrored.Rounded.VolumeOff
+                    } else {
+                        Icons.AutoMirrored.Rounded.VolumeUp
+                    },
+                    contentDescription = "Mute or Unmute",
+                    tint = AppDesignTokens.TextSecondary,
+                    modifier = Modifier.size(16.dp),
                 )
+            }
+
+            Spacer(modifier = Modifier.width(4.dp))
+
+            CompactTrackSlider(
+                value = volume,
+                onValueChange = onVolumeChange,
+                modifier = Modifier
+                    .width(40.dp)
+                    .height(22.dp),
+            )
+
+            if (onDownload != null) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onDownload),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Download,
+                        contentDescription = "Download Recording",
+                        tint = AppDesignTokens.Primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
             }
         }
     }
@@ -768,6 +952,8 @@ private fun CompactTrackSlider(
     modifier: Modifier = Modifier,
 ) {
     val clamped = value.coerceIn(0f, 1f)
+    val trackColor = AppDesignTokens.CardBorder
+    val activeColor = AppDesignTokens.Primary
     Canvas(
         modifier = modifier
             .pointerInput(Unit) {
@@ -794,23 +980,23 @@ private fun CompactTrackSlider(
         val activeX = startX + usableWidth * clamped
 
         drawLine(
-            color = Color.White.copy(alpha = 0.28f),
+            color = trackColor,
             start = Offset(startX, centerY),
             end = Offset(endX, centerY),
-            strokeWidth = 2.dp.toPx(),
+            strokeWidth = 2.5.dp.toPx(),
             cap = StrokeCap.Round,
         )
         if (activeX > startX) {
             drawLine(
-                color = Color.White,
+                color = activeColor,
                 start = Offset(startX, centerY),
                 end = Offset(activeX, centerY),
-                strokeWidth = 2.dp.toPx(),
+                strokeWidth = 2.5.dp.toPx(),
                 cap = StrokeCap.Round,
             )
         }
         drawCircle(
-            color = Color.White,
+            color = activeColor,
             radius = thumbRadius,
             center = Offset(activeX, centerY),
         )

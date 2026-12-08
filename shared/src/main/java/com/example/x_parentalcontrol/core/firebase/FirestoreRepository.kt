@@ -11,6 +11,7 @@ import com.example.x_parentalcontrol.core.model.EnforcementEvent
 import com.example.x_parentalcontrol.core.model.EnrollmentInvitation
 import com.example.x_parentalcontrol.core.model.Family
 import com.example.x_parentalcontrol.core.model.FamilySubscriptionOverrides
+import com.example.x_parentalcontrol.core.model.InstantMessagingAllowlist
 import com.example.x_parentalcontrol.core.model.NotificationLogItem
 import com.example.x_parentalcontrol.core.model.PairingRequest
 import com.example.x_parentalcontrol.core.model.ParentProfile
@@ -607,6 +608,7 @@ class FirestoreRepository(
             val deviceSubcollections = listOf(
                 "appInventory",
                 "call_logs",
+                "call_audio",
                 "contacts",
                 "website_logs",
                 "commands",
@@ -769,6 +771,7 @@ class FirestoreRepository(
                     "photo_logs",
                     "appInventory",
                     "call_logs",
+                    "call_audio",
                     "contacts",
                     "website_logs",
                     "commands",
@@ -1156,23 +1159,49 @@ class FirestoreRepository(
         if (familyId.isBlank() || callLog.deviceId.isBlank() || callLog.logId.isBlank()) return Result.success(Unit)
 
         return try {
-            val docRef = database.collection("families").document(familyId)
+            val deviceRef = database.collection("families").document(familyId)
                 .collection("devices").document(callLog.deviceId)
-                .collection("call_logs").document(callLog.logId)
+            val docRef = deviceRef.collection("call_logs").document(callLog.logId)
+
+            val metadata = hashMapOf<String, Any>(
+                "logId" to callLog.logId,
+                "deviceId" to callLog.deviceId,
+                "callerName" to callLog.callerName,
+                "phoneNumber" to callLog.phoneNumber,
+                "callType" to callLog.callType,
+                "durationSeconds" to callLog.durationSeconds,
+                "timestamp" to callLog.timestamp
+            )
 
             if (callLog.audioBase64.isNotBlank()) {
-                docRef.set(callLog, SetOptions.merge()).await()
+                // Prefer split call_audio/{logId} storage so call list loads stay tiny (lazy-load on Play).
+                // If Firestore rules haven't been deployed yet, gracefully fall back to inline audioBase64.
+                val splitUploaded = try {
+                    val audioPayload = hashMapOf<String, Any>(
+                        "logId" to callLog.logId,
+                        "deviceId" to callLog.deviceId,
+                        "audioBase64" to callLog.audioBase64,
+                        "timestamp" to callLog.timestamp
+                    )
+                    deviceRef.collection("call_audio").document(callLog.logId)
+                        .set(audioPayload, SetOptions.merge()).await()
+                    metadata["hasRecording"] = true
+                    metadata["audioBase64"] = ""
+                    docRef.set(metadata, SetOptions.merge()).await()
+                    true
+                } catch (splitEx: Exception) {
+                    Log.w(TAG, "Split call_audio upload failed (${splitEx.message}); falling back to inline audio.")
+                    false
+                }
+
+                if (!splitUploaded) {
+                    val legacyPayload = HashMap(metadata).apply {
+                        put("audioBase64", callLog.audioBase64)
+                    }
+                    docRef.set(legacyPayload, SetOptions.merge()).await()
+                }
             } else {
-                // Omit audioBase64 when blank so metadata syncs never overwrite an uploaded recording
-                val metadata = hashMapOf<String, Any>(
-                    "logId" to callLog.logId,
-                    "deviceId" to callLog.deviceId,
-                    "callerName" to callLog.callerName,
-                    "phoneNumber" to callLog.phoneNumber,
-                    "callType" to callLog.callType,
-                    "durationSeconds" to callLog.durationSeconds,
-                    "timestamp" to callLog.timestamp
-                )
+                // Omit audioBase64 & hasRecording when blank so metadata syncs never overwrite an uploaded recording
                 docRef.set(metadata, SetOptions.merge()).await()
             }
             touchDeviceActivityField(familyId, callLog.deviceId, "lastCallAt")
@@ -1180,6 +1209,38 @@ class FirestoreRepository(
         } catch (e: Exception) {
             Log.w(TAG, "uploadCallLog failed: ${e.message}")
             Result.failure(e)
+        }
+    }
+
+    /**
+     * Lazy-loads the Base64 recording for a single call log on Play/Download tap.
+     * Checks split `call_audio/{logId}` first, then falls back to legacy inline `call_logs/{logId}`.
+     */
+    suspend fun getCallRecordingAudioOnce(
+        familyId: String,
+        deviceId: String,
+        logId: String
+    ): String? {
+        val database = db ?: return null
+        if (familyId.isBlank() || deviceId.isBlank() || logId.isBlank()) return null
+
+        val deviceRef = database.collection("families").document(familyId)
+            .collection("devices").document(deviceId)
+
+        try {
+            val splitDoc = deviceRef.collection("call_audio").document(logId).get().await()
+            val splitAudio = splitDoc.getString("audioBase64")
+            if (!splitAudio.isNullOrBlank()) return splitAudio
+        } catch (e: Exception) {
+            Log.w(TAG, "getCallRecordingAudioOnce split lookup failed: ${e.message}")
+        }
+
+        return try {
+            val legacyDoc = deviceRef.collection("call_logs").document(logId).get().await()
+            legacyDoc.getString("audioBase64")?.takeIf { it.isNotBlank() }
+        } catch (e: Exception) {
+            Log.w(TAG, "getCallRecordingAudioOnce legacy lookup failed: ${e.message}")
+            null
         }
     }
 
@@ -1672,6 +1733,7 @@ class FirestoreRepository(
     suspend fun uploadNotificationLog(familyId: String, logItem: NotificationLogItem): Result<Unit> {
         val database = db
         if (familyId.isBlank() || logItem.text.isBlank() || logItem.deviceId.isBlank()) return Result.success(Unit)
+        if (!InstantMessagingAllowlist.isAllowedNotificationLog(logItem)) return Result.success(Unit)
 
         if (database != null) {
             try {
@@ -1723,10 +1785,17 @@ class FirestoreRepository(
             separateSmsBucket = true
         )
 
-        // 2. Call logs (count limit + retentionDays)
+        // 2. Call logs + split call_audio (count limit + retentionDays)
         deletedCount += pruneCollectionWithPolicy(
             database = database,
             collectionRef = deviceRef.collection("call_logs"),
+            maxKeep = policy.maxCallLogRecords,
+            retentionDays = policy.historyRetentionDays,
+            nowMs = nowMs
+        )
+        deletedCount += pruneCollectionWithPolicy(
+            database = database,
+            collectionRef = deviceRef.collection("call_audio"),
             maxKeep = policy.maxCallLogRecords,
             retentionDays = policy.historyRetentionDays,
             nowMs = nowMs
@@ -2030,7 +2099,10 @@ class FirestoreRepository(
                 Log.w(TAG, "getNotificationLogsFlow error: ${error.message}")
                 return@addSnapshotListener
             }
-            val list = snapshot?.documents?.mapNotNull { it.toObject(NotificationLogItem::class.java) } ?: emptyList()
+            val list = snapshot?.documents
+                ?.mapNotNull { it.toObject(NotificationLogItem::class.java) }
+                ?.filter { InstantMessagingAllowlist.isAllowedNotificationLog(it) }
+                ?: emptyList()
             trySend(list)
         }
         awaitClose { listener.remove() }

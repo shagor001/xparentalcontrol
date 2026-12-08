@@ -1,0 +1,57 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <!-- Coral-red frosted glass circle -->
+    <path
+        android:pathData="M24,5 A19,19 0 1,0 24,43 A19,19 0 1,0 24,5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="9"
+                android:startY="6"
+                android:endX="39"
+                android:endY="42"
+                android:type="linear">
+                <item android:color="#FFFCA5A5" android:offset="0.0" />
+                <item android:color="#FFEF4444" android:offset="0.48" />
+                <item android:color="#FFB91C1C" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Specular crescent reflection -->
+    <path
+        android:pathData="M24,6 A18,18 0 0,0 7.2,17.5 C13,20.5 31,20.5 40.8,17.5 A18,18 0 0,0 24,6 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="24"
+                android:startY="6"
+                android:endX="24"
+                android:endY="21"
+                android:type="linear">
+                <item android:color="#59FFFFFF" android:offset="0.0" />
+                <item android:color="#00FFFFFF" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Crisp prohibition ring & slash -->
+    <path
+        android:pathData="M24,13.5 A10.5,10.5 0 1,0 24,34.5 A10.5,10.5 0 1,0 24,13.5 Z"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FFFFFFFF" />
+    <path
+        android:pathData="M16.7,16.7 L31.3,31.3"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeColor="#FFFFFFFF" />
+
+    <!-- Rim highlight -->
+    <path
+        android:pathData="M24,5.75 A18.25,18.25 0 1,0 24,42.25 A18.25,18.25 0 1,0 24,5.75 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#59FFFFFF" />
+</vector>

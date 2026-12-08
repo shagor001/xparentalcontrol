@@ -1,0 +1,61 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <!-- Metallic frosted shackle -->
+    <path
+        android:pathData="M16,21 L16,15 C16,10.58 19.58,7 24,7 C28.42,7 32,10.58 32,15 L32,21"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeColor="#FF99F6E4" />
+
+    <!-- Teal-cyan frosted padlock body -->
+    <path
+        android:pathData="M14,20 L34,20 C37.31,20 40,22.69 40,26 L40,37 C40,40.31 37.31,43 34,43 L14,43 C10.69,43 8,40.31 8,37 L8,26 C8,22.69 10.69,20 14,20 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="10"
+                android:startY="20"
+                android:endX="38"
+                android:endY="43"
+                android:type="linear">
+                <item android:color="#FF5EEAD4" android:offset="0.0" />
+                <item android:color="#FF2DD4BF" android:offset="0.4" />
+                <item android:color="#FF0F766E" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Glass top sheen -->
+    <path
+        android:pathData="M14,21 L34,21 C36.76,21 39,23.24 39,26 L39,30 C30,32.5 18,30 9,32.5 L9,26 C9,23.24 11.24,21 14,21 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="24"
+                android:startY="21"
+                android:endX="24"
+                android:endY="32"
+                android:type="linear">
+                <item android:color="#59FFFFFF" android:offset="0.0" />
+                <item android:color="#00FFFFFF" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Rim highlight -->
+    <path
+        android:pathData="M14,20.75 L34,20.75 C36.9,20.75 39.25,23.1 39.25,26 L39.25,37 C39.25,39.9 36.9,42.25 34,42.25 L14,42.25 C11.1,42.25 8.75,39.9 8.75,37 L8.75,26 C8.75,23.1 11.1,20.75 14,20.75 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#66FFFFFF" />
+
+    <!-- Crisp white keyhole -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M24,27 A3,3 0 1,0 24,33 A3,3 0 1,0 24,27 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M22.4,31.5 L25.6,31.5 L26.2,37 C26.2,37.7 25.6,38.2 24.9,38.2 L23.1,38.2 C22.4,38.2 21.8,37.7 21.8,37 Z" />
+</vector>

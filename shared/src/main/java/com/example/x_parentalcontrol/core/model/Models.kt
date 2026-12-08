@@ -175,7 +175,8 @@ data class CallLogItem(
     val phoneNumber: String = "",
     val callType: String = "", // "INCOMING", "OUTGOING", "MISSED", "REJECTED"
     val durationSeconds: Long = 0L,
-    val audioBase64: String = "", // Recorded Call Audio (M4A Base64)
+    val audioBase64: String = "", // Legacy inline audio (new recordings store in call_audio/{logId})
+    val hasRecording: Boolean = false,
     val timestamp: Long = System.currentTimeMillis()
 )
 
