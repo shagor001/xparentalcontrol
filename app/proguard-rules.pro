@@ -6,6 +6,15 @@
 -keepattributes Signature,InnerClasses,EnclosingMethod,RuntimeVisibleAnnotations,*Annotation*
 -keep class kotlin.Metadata { *; }
 
+# Keep WorkManager implementation classes and constructors
+# (Fixes NoSuchMethodException: androidx.work.impl.WorkDatabase_Impl.<init>)
+-keep class androidx.work.** { *; }
+-keep class androidx.work.impl.** { *; }
+-keepclassmembers class androidx.work.impl.** {
+    public <init>(...);
+}
+-dontwarn androidx.room.**
+
 # Keep WorkManager worker classes
 -keep class * extends androidx.work.ListenableWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
