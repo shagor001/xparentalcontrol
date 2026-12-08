@@ -61,6 +61,9 @@ dependencies {
     implementation(libs.firebase.appcheck.playintegrity)
     implementation(libs.firebase.appcheck.debug)
 
+    // AppCompat for Locale Support
+    implementation("androidx.appcompat:appcompat:1.7.0")
+
     // Utilities
     implementation(libs.zxing.core)
     implementation(libs.camerax.core)

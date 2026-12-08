@@ -83,6 +83,13 @@ class MainActivity : ComponentActivity() {
 
     private val currentIntentState = mutableStateOf<Intent?>(null)
 
+    override fun attachBaseContext(newBase: Context) {
+        val prefs = PreferencesManager(newBase)
+        val langCode = kotlinx.coroutines.runBlocking { prefs.appLanguageFlow.first() }
+        val wrappedContext = com.example.x_parentalcontrol.core.language.LocaleHelper.wrap(newBase, langCode)
+        super.attachBaseContext(wrappedContext)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         currentIntentState.value = intent
@@ -449,7 +456,7 @@ fun FamilyGuardAppNavHost(
                 onLanguageSelected = { selectedCode ->
                     scope.launch {
                         prefsManager.setAppLanguage(selectedCode)
-                        com.example.x_parentalcontrol.core.language.LocaleHelper.wrap(context, selectedCode)
+                        com.example.x_parentalcontrol.core.i18n.AppLanguageManager.applyLanguage(context, selectedCode)
                         navController.navigate("role_selection") {
                             popUpTo("language_selection") { inclusive = true }
                         }
@@ -1545,7 +1552,7 @@ fun FamilyGuardAppNavHost(
                 onChangeLanguage = { newLangCode ->
                     scope.launch {
                         prefsManager.setAppLanguage(newLangCode)
-                        com.example.x_parentalcontrol.core.language.LocaleHelper.wrap(context, newLangCode)
+                        com.example.x_parentalcontrol.core.i18n.AppLanguageManager.applyLanguage(context, newLangCode)
                     }
                 },
                 onCheckOrInstallUpdate = {
