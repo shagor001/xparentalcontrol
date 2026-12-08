@@ -74,7 +74,7 @@ fun ScreenTimeLimitsScreen(
     onBack: () -> Unit
 ) {
     var dailyMinutes by remember(currentPolicy) {
-        mutableFloatStateOf((currentPolicy?.dailyLimitMinutes ?: 180).toFloat())
+        mutableFloatStateOf((currentPolicy?.dailyLimitMinutes ?: 0).toFloat())
     }
 
     var selectedAppPkg by remember { mutableStateOf("") }

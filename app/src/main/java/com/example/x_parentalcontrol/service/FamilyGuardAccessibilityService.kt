@@ -36,7 +36,7 @@ class FamilyGuardAccessibilityService : AccessibilityService() {
     private val scope = CoroutineScope(Dispatchers.IO)
     private var cachedRole: String = ""
     private var cachedBlockedPackages: Set<String> = emptySet()
-    private var cachedDailyLimitMinutes: Int = 180
+    private var cachedDailyLimitMinutes: Int = 0
     private var cachedPerAppLimits: Map<String, Int> = emptyMap()
     private var cachedBedtimeSchedule: BedtimeSchedule = BedtimeSchedule()
     private var cachedSchoolSchedule: SchoolTimeSchedule = SchoolTimeSchedule()

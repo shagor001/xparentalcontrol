@@ -303,7 +303,7 @@ fun ParentDashboardScreen(
         PolicyRuleCodec.todayBonusMinutes(currentPolicy?.perAppLimitsMinutes ?: emptyMap())
     }
     val dailyLimitMinutes = remember(currentPolicy) {
-        if (currentPolicy == null) 180 else PolicyRuleCodec.effectiveDailyLimitMinutes(currentPolicy)
+        if (currentPolicy == null) 0 else PolicyRuleCodec.effectiveDailyLimitMinutes(currentPolicy)
     }
     val usedMinutesToday = usageReport?.totalForegroundMinutes ?: 0
 

@@ -114,10 +114,11 @@ fun ChildStatusScreen(
     onToggleCamouflage: (Boolean) -> Unit,
     onEmergencyCall: () -> Unit
 ) {
-    val dailyLimit = (currentPolicy?.dailyLimitMinutes ?: 180).coerceAtLeast(1)
+    val dailyLimit = currentPolicy?.dailyLimitMinutes ?: 0
     val todayUsed = usageReport?.totalForegroundMinutes ?: 0
-    val remainingMins = (dailyLimit - todayUsed).coerceAtLeast(0)
-    val progress = (todayUsed.toFloat() / dailyLimit.toFloat()).coerceIn(0f, 1f)
+    val isUnlimited = dailyLimit <= 0
+    val remainingMins = if (isUnlimited) 99999 else (dailyLimit - todayUsed).coerceAtLeast(0)
+    val progress = if (isUnlimited) 0f else (todayUsed.toFloat() / dailyLimit.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
     val usageTint = when {
         progress >= 0.95f -> DangerRed
         progress >= 0.75f -> WarningAmber

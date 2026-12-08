@@ -15,7 +15,7 @@ class FamilyGuardUnitTest {
         val policy = DevicePolicy(deviceId = "test-device-123")
         assertEquals("test-device-123", policy.deviceId)
         assertEquals(1L, policy.version)
-        assertEquals(180, policy.dailyLimitMinutes)
+        assertEquals(0, policy.dailyLimitMinutes)
         assertTrue(policy.blockedPackages.isEmpty())
         assertFalse(policy.bedtimeSchedule.enabled)
         assertFalse(policy.schoolTimeSchedule.enabled)

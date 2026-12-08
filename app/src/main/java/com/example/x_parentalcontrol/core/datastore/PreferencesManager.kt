@@ -130,7 +130,7 @@ class PreferencesManager(private val context: Context) {
     }
 
     val dailyLimitMinutesFlow: Flow<Int> = context.dataStore.data.map { prefs ->
-        prefs[DAILY_LIMIT_MINUTES_KEY] ?: 180
+        prefs[DAILY_LIMIT_MINUTES_KEY] ?: 0
     }
 
     val perAppLimitsFlow: Flow<Map<String, Int>> = context.dataStore.data.map { prefs ->

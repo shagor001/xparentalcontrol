@@ -132,7 +132,7 @@ data class SchoolTimeSchedule(
 data class DevicePolicy(
     val deviceId: String = "",
     val version: Long = 1L,
-    val dailyLimitMinutes: Int = 180, // Default 3 hours (0 = unlimited)
+    val dailyLimitMinutes: Int = 0, // Default 0 = Unlimited (until explicitly set by parent)
     val perAppLimitsMinutes: Map<String, Int> = emptyMap(), // Package -> Minutes limit
     val blockedPackages: List<String> = emptyList(),
     val bedtimeSchedule: BedtimeSchedule = BedtimeSchedule(),

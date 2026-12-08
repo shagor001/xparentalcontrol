@@ -172,7 +172,7 @@ fun DeviceDetailScreen(
 
             ManagementActionCard(
                 title = "Screen-Time Limits",
-                subtitle = "Daily limit: ${policy?.dailyLimitMinutes ?: 180} mins",
+                subtitle = if ((policy?.dailyLimitMinutes ?: 0) <= 0) "Daily limit: Unlimited" else "Daily limit: ${policy?.dailyLimitMinutes} mins",
                 icon = Icons.Default.Timer,
                 accentColor = SecondaryAccent,
                 onClick = onOpenScreenTimeLimits
