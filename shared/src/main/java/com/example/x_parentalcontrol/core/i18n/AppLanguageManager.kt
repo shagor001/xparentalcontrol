@@ -154,4 +154,13 @@ object AppLanguageManager {
         }
         return createLocalizedContext(base, effectiveCode)
     }
+
+    fun applyLanguage(context: Context, code: String): Context {
+        val normalized = setLanguage(context, code)
+        val wrappedContext = wrapContext(context, normalized)
+        if (context is android.app.Activity) {
+            context.recreate()
+        }
+        return wrappedContext
+    }
 }

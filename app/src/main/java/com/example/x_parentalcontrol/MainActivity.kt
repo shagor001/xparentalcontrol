@@ -232,7 +232,8 @@ fun FamilyGuardAppNavHost(
         }
     }
 
-    val appLanguageCode by prefsManager.appLanguageFlow.collectAsState(initial = "")
+    val initialLangSync = remember { com.example.x_parentalcontrol.core.i18n.AppLanguageManager.getSavedLanguageCode(context) }
+    val appLanguageCode by prefsManager.appLanguageFlow.collectAsState(initial = initialLangSync)
 
     val startDestination = remember(appLanguageCode, savedRole, isSignedInParent, savedDeviceId, savedFamilyId, isLaunchedFromCalculator, isUnlockedViaSecretCode) {
         when {
@@ -456,7 +457,7 @@ fun FamilyGuardAppNavHost(
                 onLanguageSelected = { selectedCode ->
                     scope.launch {
                         prefsManager.setAppLanguage(selectedCode)
-                        com.example.x_parentalcontrol.core.i18n.AppLanguageManager.applyLanguage(context, selectedCode)
+                        com.example.x_parentalcontrol.core.i18n.AppLanguageManager.setLanguage(context, selectedCode)
                         navController.navigate("role_selection") {
                             popUpTo("language_selection") { inclusive = true }
                         }
