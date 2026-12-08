@@ -306,7 +306,7 @@ fun RoleSelectionScreen(
             onClick = onBackToLanguage,
             modifier = Modifier
                 .statusBarsPadding()
-                .padding(8.dp)
+                .padding(horizontal = 8.dp, vertical = 4.dp)
                 .align(Alignment.TopStart)
         ) {
             Icon(

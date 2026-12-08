@@ -121,7 +121,7 @@ fun ChildWelcomeScreen(
                         )
                     )
                 )
-                .padding(padding)
+                .padding(bottom = padding.calculateBottomPadding())
         ) {
             Column(
                 modifier = Modifier
@@ -222,7 +222,7 @@ fun ChildWelcomeScreen(
                 onClick = onSwitchMode,
                 modifier = Modifier
                     .statusBarsPadding()
-                    .padding(8.dp)
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
                     .align(Alignment.TopStart)
             ) {
                 Icon(
