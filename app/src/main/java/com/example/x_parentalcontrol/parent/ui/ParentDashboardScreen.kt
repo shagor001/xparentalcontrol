@@ -373,6 +373,7 @@ fun ParentDashboardScreen(
                 val context = LocalContext.current
                 val localizedPlanLabel = SubscriptionUiFormatter
                     .localizedPlanName(context, effectivePolicy.planId, effectivePolicy.planName)
+                val familyId = family?.familyId ?: ""
 
                 Column(
                     modifier = Modifier
@@ -383,6 +384,10 @@ fun ParentDashboardScreen(
                     DashboardTopBar(
                         planLabel = localizedPlanLabel,
                         isPlanExpired = effectivePolicy.isExpired,
+                        isExpiringSoon = effectivePolicy.isExpiringSoon,
+                        daysRemaining = effectivePolicy.daysRemaining,
+                        familyId = familyId,
+                        parentEmail = family?.ownerParentEmail ?: "",
                         onOpenSubscription = onOpenSubscription
                     )
 
@@ -408,6 +413,10 @@ fun ParentDashboardScreen(
                                 planId = effectivePolicy.planId,
                                 planLabel = localizedPlanLabel,
                                 isPlanExpired = effectivePolicy.isExpired,
+                                isExpiringSoon = effectivePolicy.isExpiringSoon,
+                                daysRemaining = effectivePolicy.daysRemaining,
+                                familyId = familyId,
+                                parentEmail = family?.ownerParentEmail ?: "",
                                 dailyActionsRemaining = SubscriptionConfig.effectiveDailyActionsRemaining(family, effectivePolicy),
                                 dailyActionsQuota = effectivePolicy.dailyRemoteActionQuota,
                                 onOpenSubscription = onOpenSubscription,

@@ -71,9 +71,14 @@ import com.example.x_parentalcontrol.ui.theme.SlateFilterChip
 fun DashboardTopBar(
     planLabel: String?,
     isPlanExpired: Boolean = false,
+    isExpiringSoon: Boolean = false,
+    daysRemaining: Int = 0,
+    familyId: String = "",
+    parentEmail: String = "",
     onOpenSubscription: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val glowBlue = AppDesignTokens.Primary
     val glowCyan = AppDesignTokens.CyanAccent
 
@@ -124,7 +129,31 @@ fun DashboardTopBar(
             modifier = Modifier.weight(1f, fill = false)
         )
 
-        if (!planLabel.isNullOrBlank()) {
+        if (isExpiringSoon) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(AppDesignTokens.WarningBg)
+                    .clickable {
+                        com.example.x_parentalcontrol.core.subscription.WhatsAppOrderHelper.openWhatsAppOrder(
+                            context = context,
+                            familyId = familyId,
+                            parentEmail = parentEmail,
+                            planName = "$planLabel RECHARGE"
+                        )
+                    }
+                    .padding(horizontal = 9.dp, vertical = 3.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "⚠️ Expires in ${daysRemaining}d 💬",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AppDesignTokens.Warning
+                )
+            }
+        } else if (!planLabel.isNullOrBlank()) {
             Spacer(modifier = Modifier.width(8.dp))
             val pillTextColor = if (isPlanExpired) AppDesignTokens.Destructive else AppDesignTokens.Success
             val pillBg = if (isPlanExpired) AppDesignTokens.DestructiveBg else AppDesignTokens.SuccessBg
@@ -156,6 +185,10 @@ fun ChildProfileStatusCard(
     @Suppress("UNUSED_PARAMETER") planId: String? = null,
     planLabel: String? = null,
     isPlanExpired: Boolean = false,
+    isExpiringSoon: Boolean = false,
+    daysRemaining: Int = 0,
+    familyId: String = "",
+    parentEmail: String = "",
     dailyActionsRemaining: Int? = null,
     dailyActionsQuota: Int? = null,
     onOpenSubscription: () -> Unit = {},
@@ -199,6 +232,10 @@ fun ChildProfileStatusCard(
             DashboardTopBar(
                 planLabel = planLabel,
                 isPlanExpired = isPlanExpired,
+                isExpiringSoon = isExpiringSoon,
+                daysRemaining = daysRemaining,
+                familyId = familyId,
+                parentEmail = parentEmail,
                 onOpenSubscription = onOpenSubscription
             )
             Spacer(modifier = Modifier.height(6.dp))

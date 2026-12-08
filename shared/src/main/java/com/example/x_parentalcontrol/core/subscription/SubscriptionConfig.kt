@@ -52,6 +52,16 @@ data class EffectiveSubscriptionPolicy(
     val isInstantRealtimeSyncAllowed: Boolean
         get() = planId == SubscriptionConfig.PLAN_VIP && !isExpired
 
+    val daysRemaining: Int
+        get() {
+            if (subscriptionExpiresAt <= 0L) return 0
+            val millisLeft = (subscriptionExpiresAt - System.currentTimeMillis()).coerceAtLeast(0L)
+            return (millisLeft / (24L * 60L * 60L * 1000L)).toInt()
+        }
+
+    val isExpiringSoon: Boolean
+        get() = isActive && basePlanId != SubscriptionConfig.PLAN_FREE && subscriptionExpiresAt > 0L && daysRemaining in 0..5
+
     val maxStorageBytesTotal: Long
         get() = mediaUploadQuotaMbPerDevice.toLong() * maxChildDevices.coerceAtLeast(1) * 1024L * 1024L
 }
